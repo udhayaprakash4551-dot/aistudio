@@ -1,6 +1,7 @@
 import { GoogleGenAI, type Schema } from '@google/genai';
 import { isGeminiConfigured, serverEnv } from '../../config/env.ts';
 import { AppError } from '../../middleware/errorHandler.ts';
+import { generateContentWithFallback } from '../geminiModelRunner.ts';
 
 let sharedClient: GoogleGenAI | null = null;
 
@@ -129,54 +130,14 @@ export async function generateStructuredProactiveJson<T>(params: {
   schema: Schema;
 }): Promise<{ data: T; model: string }> {
   const client = getClient();
-  const primaryModel = serverEnv.geminiDefaultModel || 'gemini-4-hydrogen';
-
-  let response;
-  try {
-    response = await client.models.generateContent({
-      model: primaryModel,
-      contents: params.prompt,
-      config: {
-        systemInstruction: params.systemInstruction,
-        responseMimeType: 'application/json',
-        responseSchema: params.schema,
-      },
-    });
-  } catch (err) {
-    const status = (err as { status?: number })?.status;
-    const msg = err instanceof Error ? err.message : String(err);
-
-    if (status === 429 || /RESOURCE_EXHAUSTED|429/i.test(msg)) {
-      throw new AppError(
-        'Gemini API quota limit reached. Please wait briefly or select a billing-enabled API key in Settings > Secrets.',
-        429,
-        'AI_RATE_LIMITED'
-      );
-    }
-    if (status === 503 || /UNAVAILABLE|503/i.test(msg)) {
-      throw new AppError(
-        'Gemini model is temporarily experiencing high demand. Please retry shortly.',
-        503,
-        'AI_UNAVAILABLE'
-      );
-    }
-    if (
-      status === 401 ||
-      status === 403 ||
-      /API_KEY_INVALID|PERMISSION_DENIED/i.test(msg)
-    ) {
-      throw new AppError(
-        'Gemini API key authentication failed. Please verify the configured API key.',
-        502,
-        'AI_AUTH_ERROR'
-      );
-    }
-    throw new AppError(
-      `Gemini analysis request failed: ${msg.slice(0, 220)}`,
-      502,
-      'AI_UPSTREAM_ERROR'
-    );
-  }
+  const { response, model } = await generateContentWithFallback(client, {
+    contents: params.prompt,
+    config: {
+      systemInstruction: params.systemInstruction,
+      responseMimeType: 'application/json',
+      responseSchema: params.schema,
+    },
+  });
 
   const rawText = stripJsonFences(response.text ?? '');
   if (!rawText) {
@@ -190,7 +151,7 @@ export async function generateStructuredProactiveJson<T>(params: {
   try {
     return {
       data: JSON.parse(rawText) as T,
-      model: primaryModel,
+      model,
     };
   } catch {
     throw new AppError(

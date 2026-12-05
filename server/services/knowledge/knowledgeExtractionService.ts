@@ -1,6 +1,7 @@
 import { Type, type Schema } from '@google/genai';
-import { isGeminiConfigured, serverEnv } from '../../config/env.ts';
+import { isGeminiConfigured } from '../../config/env.ts';
 import type { ExtractedDocumentContent } from '../../types/extraction.ts';
+import { generateContentWithFallback } from '../geminiModelRunner.ts';
 import { getGeminiClient } from '../geminiService.ts';
 import type {
   GraphEntityType,
@@ -320,43 +321,14 @@ export const knowledgeExtractionService = {
     ].join('\n');
 
     const client = getGeminiClient();
-    const primaryModel = serverEnv.geminiDefaultModel || 'gemini-4-hydrogen';
-    const fallbackModel =
-      serverEnv.geminiReasoningModel && serverEnv.geminiReasoningModel !== primaryModel
-        ? serverEnv.geminiReasoningModel
-        : null;
-
-    let response;
-    try {
-      response = await client.models.generateContent({
-        model: primaryModel,
-        contents: prompt,
-        config: {
-          systemInstruction,
-          responseMimeType: 'application/json',
-          responseSchema: EXTRACTION_SCHEMA,
-        },
-      });
-    } catch (primaryErr) {
-      const status = (primaryErr as { status?: number })?.status;
-      const msg = primaryErr instanceof Error ? primaryErr.message : String(primaryErr);
-      if (
-        fallbackModel &&
-        (status === 429 || status === 503 || /RESOURCE_EXHAUSTED|UNAVAILABLE|429|503/i.test(msg))
-      ) {
-        response = await client.models.generateContent({
-          model: fallbackModel,
-          contents: prompt,
-          config: {
-            systemInstruction,
-            responseMimeType: 'application/json',
-            responseSchema: EXTRACTION_SCHEMA,
-          },
-        });
-      } else {
-        throw primaryErr;
-      }
-    }
+    const { response } = await generateContentWithFallback(client, {
+      contents: prompt,
+      config: {
+        systemInstruction,
+        responseMimeType: 'application/json',
+        responseSchema: EXTRACTION_SCHEMA,
+      },
+    });
 
     const rawText = (response.text ?? '')
       .trim()

@@ -1,6 +1,10 @@
 import { GoogleGenAI, Type, type Schema } from '@google/genai';
 import { isGeminiConfigured, serverEnv } from '../config/env.ts';
 import { AppError } from '../middleware/errorHandler.ts';
+import {
+  generateContentWithFallback,
+  getEffectiveGeminiDefaultModel,
+} from './geminiModelRunner.ts';
 import type { BuiltContextBundle } from './ai/contextBuilder.ts';
 import type { GraphExpansionOutput } from './knowledge/graphRetrievalService.ts';
 import type {
@@ -363,204 +367,60 @@ export function getGeminiClient(): GoogleGenAI {
   return cachedClient;
 }
 
-function getActiveModel(): string {
-  return serverEnv.geminiDefaultModel || 'gemini-4-hydrogen';
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function classifyGeminiError(error: unknown): {
-  appError: AppError;
-  retryable: boolean;
-} {
-  if (error instanceof AppError) {
-    return { appError: error, retryable: false };
-  }
-
-  const rawMessage = error instanceof Error ? error.message : String(error);
-  const lower = rawMessage.toLowerCase();
-  const status =
-    typeof error === 'object' && error !== null && 'status' in error
-      ? Number((error as { status?: unknown }).status)
-      : undefined;
-
-  if (lower.includes('timeout') || lower.includes('aborted')) {
-    return {
-      appError: new AppError(
-        'The Gemini AI request timed out while analyzing the documents. Try selecting fewer documents or retrying.',
-        504,
-        'GEMINI_TIMEOUT'
-      ),
-      retryable: true,
-    };
-  }
-
-  if (
-    status === 401 ||
-    status === 403 ||
-    lower.includes('api_key_invalid') ||
-    lower.includes('api key not valid') ||
-    lower.includes('permission_denied')
-  ) {
-    return {
-      appError: new AppError(
-        'Gemini API authentication failed. Please verify your GEMINI_API_KEY in Settings > Secrets.',
-        403,
-        'GEMINI_AUTH_ERROR'
-      ),
-      retryable: false,
-    };
-  }
-
-  if (
-    status === 429 ||
-    lower.includes('resource_exhausted') ||
-    lower.includes('rate limit') ||
-    lower.includes('quota')
-  ) {
-    return {
-      appError: new AppError(
-        'Gemini API rate limit or quota was reached. Please wait a moment and try again, or review your API key quota in Settings > Secrets.',
-        429,
-        'GEMINI_RATE_LIMITED'
-      ),
-      retryable: true,
-    };
-  }
-
-  if (status === 404 || lower.includes('not_found')) {
-    return {
-      appError: new AppError(
-        `Configured Gemini model "${getActiveModel()}" was not found. Verify GEMINI_DEFAULT_MODEL.`,
-        400,
-        'GEMINI_MODEL_NOT_FOUND'
-      ),
-      retryable: false,
-    };
-  }
-
-  if (
-    status === 500 ||
-    status === 502 ||
-    status === 503 ||
-    lower.includes('unavailable') ||
-    lower.includes('overloaded') ||
-    lower.includes('fetch failed') ||
-    lower.includes('econnreset')
-  ) {
-    return {
-      appError: new AppError(
-        'Gemini AI service is temporarily unavailable. Please retry in a few seconds.',
-        503,
-        'GEMINI_TEMPORARY_ERROR'
-      ),
-      retryable: true,
-    };
-  }
-
-  return {
-    appError: new AppError(
-      `Gemini AI request failed: ${rawMessage.slice(0, 240)}`,
-      502,
-      'GEMINI_API_ERROR'
-    ),
-    retryable: false,
-  };
-}
-
 async function generateStructuredJson<TResult>(options: {
   operation: GeminiOperationName;
   systemInstruction: string;
   contents: string;
 }): Promise<{ parsed: TResult; model: string }> {
   const client = getGeminiClient();
-  const model = getActiveModel();
   const schema = SCHEMAS[options.operation];
 
-  let lastError: AppError | null = null;
+  const { response, model } = await generateContentWithFallback(client, {
+    contents: options.contents,
+    config: {
+      systemInstruction: options.systemInstruction,
+      responseMimeType: 'application/json',
+      responseSchema: schema,
+    },
+    timeoutMs: REQUEST_TIMEOUT_MS,
+    maxTransientRetries: MAX_RETRIES,
+  });
 
-  for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
-    let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
-    try {
-      const apiPromise = client.models.generateContent({
-        model,
-        contents: options.contents,
-        config: {
-          systemInstruction: options.systemInstruction,
-          responseMimeType: 'application/json',
-          responseSchema: schema,
-        },
-      });
-
-      const timeoutPromise = new Promise<never>((_, reject) => {
-        timeoutHandle = setTimeout(() => {
-          reject(new Error('Gemini API request timeout'));
-        }, REQUEST_TIMEOUT_MS);
-      });
-
-      const response = await Promise.race([apiPromise, timeoutPromise]);
-      if (timeoutHandle) {
-        clearTimeout(timeoutHandle);
-      }
-
-      const rawText = (response.text ?? '').trim();
-      if (!rawText) {
-        throw new AppError(
-          'Gemini returned an empty response. Please retry your request.',
-          502,
-          'GEMINI_EMPTY_RESPONSE'
-        );
-      }
-
-      const cleaned = rawText
-        .replace(/^```json\s*/i, '')
-        .replace(/^```\s*/i, '')
-        .replace(/\s*```$/i, '')
-        .trim();
-
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(cleaned);
-      } catch {
-        throw new AppError(
-          'Gemini returned malformed JSON output. Please retry your request.',
-          502,
-          'GEMINI_INVALID_OUTPUT'
-        );
-      }
-
-      if (!parsed || typeof parsed !== 'object') {
-        throw new AppError(
-          'Gemini returned an unexpected output structure.',
-          502,
-          'GEMINI_INVALID_OUTPUT'
-        );
-      }
-
-      return { parsed: parsed as TResult, model };
-    } catch (error) {
-      if (timeoutHandle) {
-        clearTimeout(timeoutHandle);
-      }
-
-      const { appError, retryable } = classifyGeminiError(error);
-      lastError = appError;
-
-      if (!retryable || attempt === MAX_RETRIES) {
-        throw appError;
-      }
-
-      const backoffMs = 800 * (attempt + 1) + Math.floor(Math.random() * 250);
-      await sleep(backoffMs);
-    }
+  const rawText = (response.text ?? '').trim();
+  if (!rawText) {
+    throw new AppError(
+      'Gemini returned an empty response. Please retry your request.',
+      502,
+      'GEMINI_EMPTY_RESPONSE'
+    );
   }
 
-  throw (
-    lastError ??
-    new AppError('Gemini AI request failed unexpectedly.', 502, 'GEMINI_API_ERROR')
-  );
+  const cleaned = rawText
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(cleaned);
+  } catch {
+    throw new AppError(
+      'Gemini returned malformed JSON output. Please retry your request.',
+      502,
+      'GEMINI_INVALID_OUTPUT'
+    );
+  }
+
+  if (!parsed || typeof parsed !== 'object') {
+    throw new AppError(
+      'Gemini returned an unexpected output structure.',
+      502,
+      'GEMINI_INVALID_OUTPUT'
+    );
+  }
+
+  return { parsed: parsed as TResult, model };
 }
 
 function asTrimmedString(value: unknown, maxLen = 4000): string {
@@ -650,8 +510,8 @@ export const geminiService = {
       sdkReady: true,
       apiKeyConfigured: isGeminiConfigured(),
       ragPipelineImplemented: true,
-      defaultModel: serverEnv.geminiDefaultModel,
-      reasoningModel: serverEnv.geminiReasoningModel,
+      defaultModel: getEffectiveGeminiDefaultModel(),
+      reasoningModel: getEffectiveGeminiDefaultModel(),
       embeddingModel: serverEnv.geminiEmbeddingModel,
       embeddingDimensions: serverEnv.geminiEmbeddingDimensions,
       plannedOperations: [

@@ -1,7 +1,11 @@
 import { Type, type Schema } from '@google/genai';
-import { isGeminiConfigured, serverEnv } from '../../config/env.ts';
+import { isGeminiConfigured } from '../../config/env.ts';
 import { AppError } from '../../middleware/errorHandler.ts';
 import { knowledgeRepository } from '../documentStore.ts';
+import {
+  generateContentWithFallback,
+  getEffectiveGeminiDefaultModel,
+} from '../geminiModelRunner.ts';
 import {
   getGeminiClient,
   type ConversationTurn,
@@ -659,7 +663,7 @@ export const graphRetrievalService = {
     ) {
       return {
         id: `gqa-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        model: serverEnv.geminiDefaultModel,
+        model: getEffectiveGeminiDefaultModel(),
         generatedAt: new Date().toISOString(),
         question: cleanQuestion,
         answer:
@@ -717,80 +721,14 @@ export const graphRetrievalService = {
       .join('\n');
 
     const client = getGeminiClient();
-    const primaryModel = serverEnv.geminiDefaultModel || 'gemini-4-hydrogen';
-    const fallbackModel =
-      serverEnv.geminiReasoningModel && serverEnv.geminiReasoningModel !== primaryModel
-        ? serverEnv.geminiReasoningModel
-        : null;
-
-    let response;
-    let model = primaryModel;
-    try {
-      response = await client.models.generateContent({
-        model: primaryModel,
-        contents: prompt,
-        config: {
-          systemInstruction,
-          responseMimeType: 'application/json',
-          responseSchema: GRAPH_QA_SCHEMA,
-        },
-      });
-    } catch (primaryErr) {
-      const status = (primaryErr as { status?: number })?.status;
-      const msg = primaryErr instanceof Error ? primaryErr.message : String(primaryErr);
-      const isTransientOrQuota =
-        status === 429 ||
-        status === 503 ||
-        /RESOURCE_EXHAUSTED|UNAVAILABLE|429|503/i.test(msg);
-
-      if (isTransientOrQuota && fallbackModel) {
-        try {
-          model = fallbackModel;
-          response = await client.models.generateContent({
-            model: fallbackModel,
-            contents: prompt,
-            config: {
-              systemInstruction,
-              responseMimeType: 'application/json',
-              responseSchema: GRAPH_QA_SCHEMA,
-            },
-          });
-        } catch (fallbackErr) {
-          const fbStatus = (fallbackErr as { status?: number })?.status;
-          const fbMsg =
-            fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr);
-          if (fbStatus === 429 || /RESOURCE_EXHAUSTED|429/i.test(fbMsg)) {
-            throw new AppError(
-              'Gemini API quota limit reached. Please wait a moment and try again.',
-              429,
-              'AI_RATE_LIMITED'
-            );
-          }
-          if (fbStatus === 503 || /UNAVAILABLE|503/i.test(fbMsg)) {
-            throw new AppError(
-              'Gemini model is temporarily experiencing high demand. Please retry shortly.',
-              503,
-              'AI_UNAVAILABLE'
-            );
-          }
-          throw fallbackErr;
-        }
-      } else if (status === 429 || /RESOURCE_EXHAUSTED|429/i.test(msg)) {
-        throw new AppError(
-          'Gemini API quota limit reached. Please wait a moment and try again.',
-          429,
-          'AI_RATE_LIMITED'
-        );
-      } else if (status === 503 || /UNAVAILABLE|503/i.test(msg)) {
-        throw new AppError(
-          'Gemini model is temporarily experiencing high demand. Please retry shortly.',
-          503,
-          'AI_UNAVAILABLE'
-        );
-      } else {
-        throw primaryErr;
-      }
-    }
+    const { response, model } = await generateContentWithFallback(client, {
+      contents: prompt,
+      config: {
+        systemInstruction,
+        responseMimeType: 'application/json',
+        responseSchema: GRAPH_QA_SCHEMA,
+      },
+    });
 
     const rawText = (response.text ?? '')
       .trim()

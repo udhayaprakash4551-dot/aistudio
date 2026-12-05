@@ -17,6 +17,8 @@ import {
   formatFirebaseAuthError,
   type AuthSignInErrorDetails,
 } from '@/src/services/firebase/authService';
+import { firebaseAuth } from '@/src/services/firebase/firebaseApp';
+import { formatFirestoreErrorForUi } from '@/src/services/firebase/firestoreErrorHandler';
 import { firestoreRepository } from '@/src/services/firebase/firestoreRepository';
 import { userProfileAdapter } from '@/src/services/storage/storageAdapter';
 import type {
@@ -201,6 +203,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const notifiedFinishedIds = useRef<Set<string>>(new Set());
   const syncingExtractedIds = useRef<Set<string>>(new Set());
+  const inFlightRefreshRef = useRef<{ uid: string; promise: Promise<void> } | null>(null);
 
   const dismissNotice = useCallback((id: string) => {
     setNotices((prev) => prev.filter((item) => item.id !== id));
@@ -329,117 +332,145 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const refreshAll = useCallback(async () => {
-    if (!firebaseUser) {
+    if (!authReady || !firebaseUser) {
       setIsInitialLoading(false);
       return;
     }
 
     const uid = firebaseUser.uid;
-    setLoadError(null);
-    setIsInitialLoading(true);
+    if (inFlightRefreshRef.current?.uid === uid) {
+      return inFlightRefreshRef.current.promise;
+    }
 
-    try {
-      const localPrefs = userProfileAdapter.loadPreferences();
-      const profile = await firestoreRepository.ensureUserProfile(
-        firebaseUser,
-        localPrefs
-      );
-      userProfileAdapter.savePreferences(profile.preferences);
-      setUser({
-        id: uid,
-        displayName:
-          firebaseUser.displayName ||
-          firebaseUser.email?.split('@')[0] ||
-          'Echo User',
-        email: firebaseUser.email ?? '',
-        role: 'owner',
-        authProvider: 'firebase',
-        createdAt: profile.createdAt,
-        preferences: profile.preferences,
-      });
+    const runRefresh = (async () => {
+      setLoadError(null);
+      setIsInitialLoading(true);
+      let currentStep = 'authStateReady';
 
-      let [wsList, cloudDocs] = await Promise.all([
-        firestoreRepository.listWorkspaces(uid),
-        firestoreRepository.listDocuments(uid),
-      ]);
-
-      // Seed starter workspaces once in Firestore for new accounts
-      if (wsList.length === 0) {
-        const starters = buildStarterWorkspaces(uid);
-        await Promise.all(
-          starters.map((ws) => firestoreRepository.saveWorkspace(uid, ws))
-        );
-        wsList = starters;
-      }
-
-      // Reconcile with backend persistent store for any documents updated while away
-      let mergedDocs = cloudDocs;
       try {
-        const serverDocs = await documentService.listDocuments();
-        if (serverDocs.length > 0) {
-          const docMap = new Map<string, Document>(
-            cloudDocs.map((doc) => [doc.id, doc])
-          );
+        await firebaseAuth.authStateReady();
+        const activeUser = firebaseAuth.currentUser;
+        if (!activeUser || activeUser.uid !== uid) {
+          return;
+        }
 
-          for (const serverDoc of serverDocs) {
-            const existing = docMap.get(serverDoc.id);
-            if (!existing) {
-              docMap.set(serverDoc.id, serverDoc);
-              if (serverDoc.status === 'processed') {
-                void syncProcessedDocumentToCloud(uid, serverDoc.id);
-              } else {
-                void firestoreRepository
-                  .saveDocument(uid, serverDoc)
-                  .catch(() => undefined);
-              }
-            } else if (
-              existing.status === 'processing' &&
-              serverDoc.status !== 'processing'
-            ) {
-              docMap.set(serverDoc.id, serverDoc);
-              if (serverDoc.status === 'processed') {
-                void syncProcessedDocumentToCloud(uid, serverDoc.id);
-              } else {
-                void firestoreRepository
-                  .saveDocument(uid, serverDoc)
-                  .catch(() => undefined);
+        currentStep = 'ensureUserProfile';
+        const localPrefs = userProfileAdapter.loadPreferences();
+        const profile = await firestoreRepository.ensureUserProfile(
+          activeUser,
+          localPrefs
+        );
+        userProfileAdapter.savePreferences(profile.preferences);
+        setUser({
+          id: uid,
+          displayName:
+            activeUser.displayName ||
+            activeUser.email?.split('@')[0] ||
+            'Echo User',
+          email: activeUser.email ?? '',
+          role: 'owner',
+          authProvider: 'firebase',
+          createdAt: profile.createdAt,
+          preferences: profile.preferences,
+        });
+
+        currentStep = 'listWorkspaces & listDocuments';
+        let [wsList, cloudDocs] = await Promise.all([
+          firestoreRepository.listWorkspaces(uid),
+          firestoreRepository.listDocuments(uid),
+        ]);
+
+        // Seed starter workspaces once in Firestore for new accounts using direct create (no pre-getDoc)
+        if (wsList.length === 0) {
+          currentStep = 'seedStarterWorkspaces';
+          const starters = buildStarterWorkspaces(uid);
+          await Promise.all(
+            starters.map((ws) => firestoreRepository.createWorkspace(ws))
+          );
+          wsList = starters;
+        }
+
+        // Reconcile with backend persistent store for any documents updated while away
+        currentStep = 'reconcileBackendDocuments';
+        let mergedDocs = cloudDocs;
+        try {
+          const serverDocs = await documentService.listDocuments();
+          if (serverDocs.length > 0) {
+            const docMap = new Map<string, Document>(
+              cloudDocs.map((doc) => [doc.id, doc])
+            );
+
+            for (const serverDoc of serverDocs) {
+              const existing = docMap.get(serverDoc.id);
+              if (!existing) {
+                docMap.set(serverDoc.id, serverDoc);
+                if (serverDoc.status === 'processed') {
+                  void syncProcessedDocumentToCloud(uid, serverDoc.id);
+                } else {
+                  void firestoreRepository
+                    .saveDocument(uid, serverDoc)
+                    .catch(() => undefined);
+                }
+              } else if (
+                existing.status === 'processing' &&
+                serverDoc.status !== 'processing'
+              ) {
+                docMap.set(serverDoc.id, serverDoc);
+                if (serverDoc.status === 'processed') {
+                  void syncProcessedDocumentToCloud(uid, serverDoc.id);
+                } else {
+                  void firestoreRepository
+                    .saveDocument(uid, serverDoc)
+                    .catch(() => undefined);
+                }
               }
             }
+
+            mergedDocs = Array.from(docMap.values()).sort((a, b) =>
+              b.uploadedAt.localeCompare(a.uploadedAt)
+            );
           }
+        } catch {
+          // Cloud Firestore data remains authoritative even if backend check is transiently unavailable
+        }
 
-          mergedDocs = Array.from(docMap.values()).sort((a, b) =>
-            b.uploadedAt.localeCompare(a.uploadedAt)
-          );
-        }
-      } catch {
-        // Cloud Firestore data remains authoritative even if backend check is transiently unavailable
-      }
-
-      const countedWorkspaces = withWorkspaceCounts(wsList, mergedDocs);
-      setWorkspaces(countedWorkspaces);
-      setDocuments(mergedDocs);
-      setActiveWorkspaceId((current) => {
-        if (current && countedWorkspaces.some((ws) => ws.id === current)) {
-          return current;
-        }
-        const preferred = profile.preferences.defaultWorkspaceId;
-        if (preferred && countedWorkspaces.some((ws) => ws.id === preferred)) {
-          return preferred;
-        }
-        return countedWorkspaces[0]?.id ?? null;
-      });
-    } catch (error) {
-      const message =
-        error instanceof ApiClientError
-          ? error.message
-          : error instanceof Error
+        const countedWorkspaces = withWorkspaceCounts(wsList, mergedDocs);
+        setWorkspaces(countedWorkspaces);
+        setDocuments(mergedDocs);
+        setActiveWorkspaceId((current) => {
+          if (current && countedWorkspaces.some((ws) => ws.id === current)) {
+            return current;
+          }
+          const preferred = profile.preferences.defaultWorkspaceId;
+          if (preferred && countedWorkspaces.some((ws) => ws.id === preferred)) {
+            return preferred;
+          }
+          return countedWorkspaces[0]?.id ?? null;
+        });
+      } catch (error) {
+        console.error(
+          `[AppContext.refreshAll] Failed during step "${currentStep}" for uid=${uid}:`,
+          error
+        );
+        const message =
+          error instanceof ApiClientError
             ? error.message
-            : 'Failed to load workspaces and documents.';
-      setLoadError(message);
+            : formatFirestoreErrorForUi(error);
+        setLoadError(message);
+      } finally {
+        setIsInitialLoading(false);
+      }
+    })();
+
+    inFlightRefreshRef.current = { uid, promise: runRefresh };
+    try {
+      await runRefresh;
     } finally {
-      setIsInitialLoading(false);
+      if (inFlightRefreshRef.current?.promise === runRefresh) {
+        inFlightRefreshRef.current = null;
+      }
     }
-  }, [firebaseUser, syncProcessedDocumentToCloud]);
+  }, [authReady, firebaseUser, syncProcessedDocumentToCloud]);
 
   useEffect(() => {
     if (authReady && firebaseUser) {
@@ -984,7 +1015,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         collections: [],
       };
 
-      await firestoreRepository.saveWorkspace(firebaseUser.uid, created);
+      await firestoreRepository.createWorkspace(created);
       void workspaceService
         .createWorkspace({
           name: created.name,
@@ -1024,7 +1055,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         updatedAt: new Date().toISOString(),
       };
 
-      await firestoreRepository.saveWorkspace(firebaseUser.uid, updated);
+      await firestoreRepository.updateWorkspace(updated);
       void workspaceService
         .updateWorkspace(workspaceId, input)
         .catch(() => undefined);
@@ -1099,7 +1130,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         updatedAt: new Date().toISOString(),
       };
 
-      await firestoreRepository.saveWorkspace(firebaseUser.uid, updatedWorkspace);
+      await firestoreRepository.updateWorkspace(updatedWorkspace);
 
       setWorkspaces((prev) =>
         prev.map((ws) => (ws.id === workspaceId ? updatedWorkspace : ws))
@@ -1129,7 +1160,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         updatedAt: new Date().toISOString(),
       };
 
-      await firestoreRepository.saveWorkspace(firebaseUser.uid, updatedWorkspace);
+      await firestoreRepository.updateWorkspace(updatedWorkspace);
 
       // Clear collectionId on affected documents in Firestore
       const affectedDocs = documents.filter(

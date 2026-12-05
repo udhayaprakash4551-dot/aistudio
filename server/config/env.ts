@@ -72,7 +72,7 @@ export const serverEnv = {
     (Number.isFinite(parsedMaxMb) && parsedMaxMb > 0 ? parsedMaxMb : 25) * 1024 * 1024,
   geminiApiKey: process.env.GEMINI_API_KEY?.trim() || '',
   geminiDefaultModel: process.env.GEMINI_DEFAULT_MODEL?.trim() || 'gemini-4-hydrogen',
-  geminiReasoningModel: process.env.GEMINI_REASONING_MODEL?.trim() || 'gemini-4-neon',
+  geminiReasoningModel: process.env.GEMINI_REASONING_MODEL?.trim() || 'gemini-4-hydrogen',
   geminiEmbeddingModel:
     process.env.GEMINI_EMBEDDING_MODEL?.trim() || 'gemini-embedding-2',
   geminiEmbeddingDimensions: 768,

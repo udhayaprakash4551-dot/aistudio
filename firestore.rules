@@ -22,14 +22,16 @@ service cloud.firestore {
     }
 
     function isDocOwner() {
-      return isVerifiedEmail() && resource.data.ownerId == request.auth.uid;
+      return isVerifiedEmail()
+        && resource != null
+        && resource.data.ownerId == request.auth.uid;
     }
 
     function isAdmin() {
       return isVerifiedEmail() && (
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        request.auth.token.email == 'udhayaprakash4551@gmail.com'
+        || (exists(/databases/$(database)/documents/users/$(request.auth.uid))
           && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
-        || request.auth.token.email == 'udhayaprakash4551@gmail.com'
       );
     }
 
@@ -217,7 +219,9 @@ service cloud.firestore {
     // Workspaces: /workspaces/{workspaceId}
     // ===============================================================
     match /workspaces/{workspaceId} {
-      allow get: if isDocOwner() || isAdmin();
+      allow get: if isVerifiedEmail()
+        && isValidId(workspaceId)
+        && (resource == null || resource.data.ownerId == request.auth.uid || isAdmin());
       allow list: if isVerifiedEmail()
         && resource.data.ownerId == request.auth.uid
         && request.query.limit <= 100;
@@ -242,7 +246,9 @@ service cloud.firestore {
     // Documents: /documents/{documentId}
     // ===============================================================
     match /documents/{documentId} {
-      allow get: if isDocOwner() || isAdmin();
+      allow get: if isVerifiedEmail()
+        && isValidId(documentId)
+        && (resource == null || resource.data.ownerId == request.auth.uid || isAdmin());
       allow list: if isVerifiedEmail()
         && resource.data.ownerId == request.auth.uid
         && request.query.limit <= 100;
@@ -282,7 +288,10 @@ service cloud.firestore {
       // Extracted Content Chunks: /documents/{documentId}/extracted/{chunkId}
       // ===============================================================
       match /extracted/{chunkId} {
-        allow get: if isDocOwner() || isAdmin();
+        allow get: if isVerifiedEmail()
+          && isValidId(documentId)
+          && isValidId(chunkId)
+          && (resource == null || resource.data.ownerId == request.auth.uid || isAdmin());
         allow list: if isVerifiedEmail()
           && resource.data.ownerId == request.auth.uid
           && request.query.limit <= 100;
