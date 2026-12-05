@@ -21,9 +21,33 @@ function buildSafeDownloadName(title: string, ext: 'pdf' | 'md'): string {
   return `echo-decision-brief-${slug || 'report'}.${ext}`;
 }
 
+const DEFAULT_PROACTIVE_STATS: ProactiveOverviewStats = {
+  echoCount: 0,
+  totalDejaVuCount: 0,
+  openDejaVuCount: 0,
+  premiseCount: 0,
+  validPremises: 0,
+  brokenPremises: 0,
+  unverifiablePremises: 0,
+  needsReviewPremises: 0,
+  openAlertCount: 0,
+  totalAlertCount: 0,
+  briefCount: 0,
+};
+
 export const proactiveService = {
   async getOverview(): Promise<ProactiveOverviewResponse> {
-    return apiRequest<ProactiveOverviewResponse>('/proactive/overview');
+    const data = await apiRequest<Partial<ProactiveOverviewResponse>>(
+      '/proactive/overview'
+    );
+    return {
+      stats: { ...DEFAULT_PROACTIVE_STATS, ...(data?.stats ?? {}) },
+      echoes: Array.isArray(data?.echoes) ? data.echoes : [],
+      dejaVu: Array.isArray(data?.dejaVu) ? data.dejaVu : [],
+      premises: Array.isArray(data?.premises) ? data.premises : [],
+      alerts: Array.isArray(data?.alerts) ? data.alerts : [],
+      briefs: Array.isArray(data?.briefs) ? data.briefs : [],
+    };
   },
 
   // 1. Forgotten Knowledge Echoes

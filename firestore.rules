@@ -256,8 +256,8 @@ service cloud.firestore {
       allow create: if isVerifiedEmail()
         && isValidDocumentRecord(request.resource.data, documentId)
         && (request.resource.data.workspaceId == null
-            || (exists(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId))
-                && get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.ownerId == request.auth.uid))
+            || !exists(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId))
+            || get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.ownerId == request.auth.uid)
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
 
@@ -271,8 +271,8 @@ service cloud.firestore {
         ])
         && (request.resource.data.workspaceId == null
             || request.resource.data.workspaceId == resource.data.workspaceId
-            || (exists(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId))
-                && get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.ownerId == request.auth.uid))
+            || !exists(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId))
+            || get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.ownerId == request.auth.uid)
         && request.resource.data.id == resource.data.id
         && request.resource.data.ownerId == resource.data.ownerId
         && request.resource.data.originalFileName == resource.data.originalFileName

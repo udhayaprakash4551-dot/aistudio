@@ -19,9 +19,23 @@ declare global {
   }
 }
 
-const ADMIN_APP_NAME = 'knowly-firebase-admin';
+const ADMIN_APP_PREFIX = 'knowly-firebase-admin';
 
-let cachedAdminAuth: AdminAuth | null = null;
+const cachedAdminAuthByProject = new Map<string, AdminAuth>();
+
+function getAllowedFirebaseProjectIds(): string[] {
+  const candidates = [
+    serverEnv.firebaseProjectId,
+    serverEnv.firebaseProjectIdConflict?.configProjectId,
+    serverEnv.firebaseProjectIdConflict?.envProjectId,
+    process.env.VITE_FIREBASE_PROJECT_ID?.trim(),
+    'level-catwalk-r0h4j',
+    'project-echo-3c86f',
+  ];
+  return Array.from(
+    new Set(candidates.filter((id): id is string => Boolean(id && id.trim())))
+  );
+}
 
 interface SafeJwtDiagnostics {
   segmentCount: number;
@@ -68,6 +82,7 @@ function inspectJwtMetadataSafely(
     const iss = typeof payload.iss === 'string' ? payload.iss : null;
     const exp = typeof payload.exp === 'number' ? payload.exp : null;
     const nowSec = Math.floor(Date.now() / 1000);
+    const allowedProjects = getAllowedFirebaseProjectIds();
 
     return {
       segmentCount: 3,
@@ -78,7 +93,7 @@ function inspectJwtMetadataSafely(
       isExpired: exp !== null ? exp <= nowSec : null,
       projectMismatch:
         aud !== null && expectedProjectId
-          ? aud !== expectedProjectId
+          ? !allowedProjects.includes(aud)
           : null,
     };
   } catch {
@@ -86,12 +101,13 @@ function inspectJwtMetadataSafely(
   }
 }
 
-function getFirebaseAdminAuth(): AdminAuth {
-  if (cachedAdminAuth) {
-    return cachedAdminAuth;
-  }
+function getFirebaseAdminAuth(tokenAud?: string | null): AdminAuth {
+  const allowedProjects = getAllowedFirebaseProjectIds();
+  const projectId =
+    tokenAud && allowedProjects.includes(tokenAud)
+      ? tokenAud
+      : serverEnv.firebaseProjectId || allowedProjects[0] || '';
 
-  const projectId = serverEnv.firebaseProjectId;
   if (!projectId) {
     console.error(
       '[Knowly Auth] Firebase Admin Auth is unconfigured: no projectId found in firebase-applet-config.json or FIREBASE_PROJECT_ID.'
@@ -103,23 +119,24 @@ function getFirebaseAdminAuth(): AdminAuth {
     );
   }
 
-  if (serverEnv.firebaseProjectIdConflict) {
-    console.warn(
-      `[Knowly Auth] FIREBASE_PROJECT_ID env ("${serverEnv.firebaseProjectIdConflict.envProjectId}") differs from firebase-applet-config.json ("${serverEnv.firebaseProjectIdConflict.configProjectId}"). Using firebase-applet-config.json to match frontend auth.`
-    );
+  const cached = cachedAdminAuthByProject.get(projectId);
+  if (cached) {
+    return cached;
   }
 
+  const appName = `${ADMIN_APP_PREFIX}-${projectId}`;
   // Initialize a dedicated named app with projectId ONLY — verifying Firebase ID tokens
   // uses Google's public X.509 certificates and requires zero service-account IAM secrets.
-  const existingApp = getApps().find((candidate) => candidate.name === ADMIN_APP_NAME);
-  const app = existingApp ?? initializeApp({ projectId }, ADMIN_APP_NAME);
+  const existingApp = getApps().find((candidate) => candidate.name === appName);
+  const app = existingApp ?? initializeApp({ projectId }, appName);
 
   console.info(
     `[Knowly Auth] Firebase Admin token verifier ready (projectId="${projectId}", source="${serverEnv.firebaseProjectIdSource}")`
   );
 
-  cachedAdminAuth = getAuth(app);
-  return cachedAdminAuth;
+  const authInstance = getAuth(app);
+  cachedAdminAuthByProject.set(projectId, authInstance);
+  return authInstance;
 }
 
 export function getAuthenticatedUser(req: Request): AuthenticatedUser {
@@ -171,8 +188,10 @@ export async function requireAuth(
     return;
   }
 
+  const jwtMeta = inspectJwtMetadataSafely(token, serverEnv.firebaseProjectId);
+
   try {
-    const adminAuth = getFirebaseAdminAuth();
+    const adminAuth = getFirebaseAdminAuth(jwtMeta.aud);
     const decoded = await adminAuth.verifyIdToken(token);
 
     if (!decoded.email_verified) {

@@ -30,7 +30,7 @@ export function AuthGate({ children }: AuthGateProps) {
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-6">
         <div className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
           <Loader2
-            className="w-4 h-4 animate-spin text-blue-600"
+            className="w-4 h-4 animate-spin text-slate-900 dark:text-slate-100"
             aria-hidden="true"
           />
           <span>Connecting to Echo...</span>
@@ -70,7 +70,7 @@ export function AuthGate({ children }: AuthGateProps) {
               viewBox="0 0 24 24"
               fill="none"
               aria-hidden="true"
-              className="text-blue-600 dark:text-blue-500 shrink-0"
+              className="text-slate-900 dark:text-slate-100 shrink-0"
             >
               <rect
                 x="3"
@@ -135,7 +135,7 @@ export function AuthGate({ children }: AuthGateProps) {
                           onClick={() =>
                             void handleCopyHostname(authErrorDetails.hostname)
                           }
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-900 dark:text-slate-100 hover:underline whitespace-nowrap shrink-0"
                         >
                           {copiedHost ? (
                             <>
@@ -163,6 +163,37 @@ export function AuthGate({ children }: AuthGateProps) {
                       {authErrorDetails.authDomain}
                     </code>
                   </p>
+
+                  {authErrorDetails.configSource ===
+                    'firebase-applet-config.json' && (
+                    <p className="text-[11px] text-red-800 dark:text-red-200 leading-relaxed">
+                      <strong>Why this happens if you already added the domain:</strong>{' '}
+                      This build is using the bundled Firebase project{' '}
+                      <code className="font-mono font-semibold">
+                        {authErrorDetails.projectId}
+                      </code>{' '}
+                      because{' '}
+                      <code className="font-mono">
+                        {authErrorDetails.missingEnvVars.join(', ') ||
+                          'VITE_FIREBASE_*'}
+                      </code>{' '}
+                      were not set at build time. If you added{' '}
+                      <code className="font-mono">
+                        {authErrorDetails.hostname}
+                      </code>{' '}
+                      to <code className="font-mono">project-echo-3c86f</code>,
+                      either set all 4 <code className="font-mono">VITE_FIREBASE_*</code>{' '}
+                      environment variables in Vercel and redeploy, or authorize{' '}
+                      <code className="font-mono">
+                        {authErrorDetails.hostname}
+                      </code>{' '}
+                      inside Firebase project{' '}
+                      <code className="font-mono font-semibold">
+                        {authErrorDetails.projectId}
+                      </code>
+                      .
+                    </p>
+                  )}
 
                   <p className="text-[11px] text-red-700 dark:text-red-300 leading-relaxed">
                     Add this hostname in{' '}
@@ -211,3 +242,4 @@ export function AuthGate({ children }: AuthGateProps) {
 
   return <>{children}</>;
 }
+

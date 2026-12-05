@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -47,6 +47,12 @@ export function DocumentUploader({
   );
   const [selectedCollectionId, setSelectedCollectionId] = useState<string>('');
   const [isDragging, setIsDragging] = useState(false);
+
+  useEffect(() => {
+    if (defaultWorkspaceId && (!selectedWorkspaceId || lockWorkspace)) {
+      setSelectedWorkspaceId(defaultWorkspaceId);
+    }
+  }, [defaultWorkspaceId, lockWorkspace, selectedWorkspaceId]);
 
   const effectiveWorkspaceId = lockWorkspace
     ? defaultWorkspaceId

@@ -1,13 +1,19 @@
 import { isGeminiConfigured } from '../../config/env.ts';
-import { resolveSafeUploadPath } from '../../config/storage.ts';
+import {
+  removeExtractedContentFile,
+  resolveSafeUploadPath,
+} from '../../config/storage.ts';
 import type {
   DocumentExtractor,
   ExtractedDocumentContent,
 } from '../../types/extraction.ts';
 import { knowledgeRepository } from '../documentStore.ts';
 import { knowledgeEvolutionService } from '../knowledge/knowledgeEvolutionService.ts';
+import { knowledgeStore } from '../knowledge/knowledgeStore.ts';
 import { proactiveIntelligenceService } from '../proactive/proactiveIntelligenceService.ts';
+import { proactiveStore } from '../proactive/proactiveStore.ts';
 import { ragService } from '../rag/ragService.ts';
+import { vectorStore } from '../rag/vectorStore.ts';
 import { csvExtractor } from './extractors/csvExtractor.ts';
 import { docxExtractor } from './extractors/docxExtractor.ts';
 import { imageExtractor } from './extractors/imageExtractor.ts';
@@ -39,6 +45,22 @@ export function resolveExtractorForExtension(
   );
 }
 
+function isDocumentStillPresent(documentId: string, ownerId: string): boolean {
+  return Boolean(knowledgeRepository.getDocumentById(documentId, ownerId));
+}
+
+async function cleanupDeletedDocumentArtifacts(
+  documentId: string,
+  ownerId: string
+): Promise<void> {
+  await Promise.all([
+    removeExtractedContentFile(documentId).catch(() => undefined),
+    vectorStore.deleteDocumentVectors(documentId, ownerId).catch(() => undefined),
+  ]);
+  knowledgeStore.deleteByDocumentId(documentId, ownerId);
+  proactiveStore.deleteByDocumentId(documentId, ownerId);
+}
+
 /**
  * Runs the full modular processing pipeline for a stored document:
  * 1. Integrity & magic-byte validation
@@ -61,6 +83,9 @@ export async function processDocumentById(
 
   const startedAt = Date.now();
   const reportProgress = (progress: number, stage: string) => {
+    if (!isDocumentStillPresent(documentId, doc.ownerId)) {
+      return;
+    }
     knowledgeRepository.updateProcessingState(documentId, {
       status: 'processing',
       processingProgress: Math.max(0, Math.min(99, Math.round(progress))),
@@ -100,6 +125,11 @@ export async function processDocumentById(
       onProgress: reportProgress,
     });
 
+    if (!isDocumentStillPresent(documentId, doc.ownerId)) {
+      await cleanupDeletedDocumentArtifacts(documentId, doc.ownerId);
+      return null;
+    }
+
     reportProgress(92, 'Normalizing structured content blocks');
 
     const durationMs = Math.max(1, Date.now() - startedAt);
@@ -112,6 +142,11 @@ export async function processDocumentById(
       processingDurationMs: durationMs,
       raw: rawOutput,
     });
+
+    if (!isDocumentStillPresent(documentId, doc.ownerId)) {
+      await cleanupDeletedDocumentArtifacts(documentId, doc.ownerId);
+      return null;
+    }
 
     const saved = knowledgeRepository.saveExtractedContent(documentId, normalized);
     console.info('[Knowly Processing] Document processed and saved', {
@@ -136,6 +171,10 @@ export async function processDocumentById(
           content: normalized,
           forceReindex: true,
         });
+        if (!isDocumentStillPresent(documentId, doc.ownerId)) {
+          await cleanupDeletedDocumentArtifacts(documentId, doc.ownerId);
+          return null;
+        }
         knowledgeRepository.updateRagMetadata(documentId, {
           ragStatus: indexResult.chunkCount > 0 ? 'indexed' : 'failed',
           ragChunkCount: indexResult.chunkCount,
@@ -149,9 +188,16 @@ export async function processDocumentById(
           documentId,
           error: ragMessage,
         });
-        knowledgeRepository.updateRagMetadata(documentId, {
-          ragStatus: 'failed',
-        });
+        if (isDocumentStillPresent(documentId, doc.ownerId)) {
+          knowledgeRepository.updateRagMetadata(documentId, {
+            ragStatus: 'failed',
+          });
+        }
+      }
+
+      if (!isDocumentStillPresent(documentId, doc.ownerId)) {
+        await cleanupDeletedDocumentArtifacts(documentId, doc.ownerId);
+        return null;
       }
 
       // Extract structured Knowledge Units, Entities, Relationships & Lineage automatically
@@ -165,6 +211,10 @@ export async function processDocumentById(
           content: normalized,
           force: false,
         });
+        if (!isDocumentStillPresent(documentId, doc.ownerId)) {
+          await cleanupDeletedDocumentArtifacts(documentId, doc.ownerId);
+          return null;
+        }
         console.info('[Knowly Knowledge] Structured knowledge ingested', kiResult);
       } catch (kiError) {
         const kiMessage =
@@ -175,6 +225,11 @@ export async function processDocumentById(
         });
       }
 
+      if (!isDocumentStillPresent(documentId, doc.ownerId)) {
+        await cleanupDeletedDocumentArtifacts(documentId, doc.ownerId);
+        return null;
+      }
+
       // Automatically monitor newly uploaded document for changes affecting existing premises
       try {
         const watchResult =
@@ -183,6 +238,10 @@ export async function processDocumentById(
             documentId: doc.id,
             force: false,
           });
+        if (!isDocumentStillPresent(documentId, doc.ownerId)) {
+          await cleanupDeletedDocumentArtifacts(documentId, doc.ownerId);
+          return null;
+        }
         if (watchResult.alertsCreated.length > 0) {
           console.info('[Echo PremiseWatch] Raised premise change alerts', {
             documentId,
@@ -197,7 +256,7 @@ export async function processDocumentById(
           error: watchMessage,
         });
       }
-    } else {
+    } else if (isDocumentStillPresent(documentId, doc.ownerId)) {
       knowledgeRepository.updateRagMetadata(documentId, {
         ragStatus: 'pending',
         ragChunkCount: 0,
@@ -206,6 +265,11 @@ export async function processDocumentById(
 
     return normalized;
   } catch (error) {
+    if (!isDocumentStillPresent(documentId, doc.ownerId)) {
+      await cleanupDeletedDocumentArtifacts(documentId, doc.ownerId);
+      return null;
+    }
+
     const message =
       error instanceof Error && error.message
         ? error.message

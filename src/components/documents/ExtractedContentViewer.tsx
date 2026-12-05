@@ -40,51 +40,65 @@ function renderHeading(block: ContentBlock) {
 export function ExtractedContentViewer({
   content,
 }: ExtractedContentViewerProps) {
+  const sections = useMemo(
+    () => (Array.isArray(content?.sections) ? content.sections : []),
+    [content?.sections]
+  );
+  const blocks = useMemo(
+    () => (Array.isArray(content?.blocks) ? content.blocks : []),
+    [content?.blocks]
+  );
+  const warnings = useMemo(
+    () => (Array.isArray(content?.warnings) ? content.warnings : []),
+    [content?.warnings]
+  );
+  const totalWordCount = content?.metadata?.wordCount ?? 0;
+
   const [selectedSectionId, setSelectedSectionId] = useState<string>(
-    content.sections[0]?.id ?? ''
+    sections[0]?.id ?? ''
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [showBlockMetadata, setShowBlockMetadata] = useState(false);
 
   useEffect(() => {
     if (
-      content.sections.length > 0 &&
-      !content.sections.some((sec) => sec.id === selectedSectionId)
+      sections.length > 0 &&
+      !sections.some((sec) => sec.id === selectedSectionId)
     ) {
-      setSelectedSectionId(content.sections[0].id);
+      setSelectedSectionId(sections[0].id);
     }
-  }, [content.sections, selectedSectionId]);
+  }, [sections, selectedSectionId]);
 
   const activeSectionIndex = useMemo(
     () =>
       Math.max(
         0,
-        content.sections.findIndex((sec) => sec.id === selectedSectionId)
+        sections.findIndex((sec) => sec.id === selectedSectionId)
       ),
-    [content.sections, selectedSectionId]
+    [sections, selectedSectionId]
   );
 
-  const activeSection = content.sections[activeSectionIndex] ?? null;
+  const activeSection = sections[activeSectionIndex] ?? null;
 
   const blockMap = useMemo(
-    () => new Map(content.blocks.map((blk) => [blk.id, blk])),
-    [content.blocks]
+    () => new Map(blocks.map((blk) => [blk.id, blk])),
+    [blocks]
   );
 
   const visibleBlocks = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     if (query) {
-      return content.blocks.filter((blk) =>
-        blk.text.toLowerCase().includes(query)
+      return blocks.filter((blk) =>
+        (blk.text ?? '').toLowerCase().includes(query)
       );
     }
-    if (!activeSection) {
-      return content.blocks;
+    if (!activeSection || !Array.isArray(activeSection.blockIds)) {
+      return blocks;
     }
     return activeSection.blockIds
       .map((id) => blockMap.get(id))
       .filter((blk): blk is ContentBlock => Boolean(blk));
-  }, [activeSection, blockMap, content.blocks, searchQuery]);
+  }, [activeSection, blockMap, blocks, searchQuery]);
 
   const sectionKindNoun =
     activeSection?.sectionType === 'page'
@@ -97,7 +111,7 @@ export function ExtractedContentViewer({
             ? 'Image OCR'
             : 'Sections';
 
-  const canStepSections = content.sections.length > 1 && !searchQuery.trim();
+  const canStepSections = sections.length > 1 && !searchQuery.trim();
 
   return (
     <div className="space-y-4">
@@ -109,18 +123,18 @@ export function ExtractedContentViewer({
           <span aria-hidden="true" className="mx-1.5 text-slate-300 dark:text-slate-700">
             ·
           </span>
-          <span>Parser: {content.extractorName}</span>
+          <span>Parser: {content?.extractorName || 'Document Extractor'}</span>
           <span aria-hidden="true" className="mx-1.5 text-slate-300 dark:text-slate-700">
             ·
           </span>
           <span className="font-mono tabular-nums">
-            {content.metadata.wordCount.toLocaleString()} words
+            {totalWordCount.toLocaleString()} words
           </span>
           <span aria-hidden="true" className="mx-1.5 text-slate-300 dark:text-slate-700">
             ·
           </span>
           <span className="font-mono tabular-nums">
-            {content.blocks.length} blocks
+            {blocks.length} blocks
           </span>
           {content.ocrUsed && (
             <>
@@ -167,7 +181,7 @@ export function ExtractedContentViewer({
         </div>
       </div>
 
-      {content.warnings.length > 0 && (
+      {warnings.length > 0 && (
         <div
           role="status"
           className="rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-900/50 px-5 py-3.5"
@@ -180,7 +194,7 @@ export function ExtractedContentViewer({
             <div className="text-xs text-amber-900 dark:text-amber-200 space-y-1">
               <p className="font-semibold">Extraction notes &amp; warnings</p>
               <ul className="list-disc pl-4 space-y-0.5">
-                {content.warnings.map((warning, idx) => (
+                {warnings.map((warning, idx) => (
                   <li key={idx}>{warning}</li>
                 ))}
               </ul>
@@ -190,16 +204,16 @@ export function ExtractedContentViewer({
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {content.sections.length > 1 && (
+        {sections.length > 1 && (
           <aside className="lg:col-span-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3">
             <div className="px-2 py-1.5 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
               <span>{sectionKindNoun}</span>
               <span className="font-mono tabular-nums">
-                {content.sections.length}
+                {sections.length}
               </span>
             </div>
             <ul className="mt-1 space-y-1 max-h-[540px] overflow-y-auto">
-              {content.sections.map((section) => {
+              {sections.map((section) => {
                 const isSelected =
                   !searchQuery.trim() && section.id === activeSection?.id;
                 return (
@@ -230,7 +244,7 @@ export function ExtractedContentViewer({
 
         <div
           className={`${
-            content.sections.length > 1 ? 'lg:col-span-9' : 'lg:col-span-12'
+            sections.length > 1 ? 'lg:col-span-9' : 'lg:col-span-12'
           } rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden`}
         >
           <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">

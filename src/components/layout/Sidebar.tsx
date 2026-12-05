@@ -65,7 +65,7 @@ export function Sidebar({ onNavigate, onOpenCreateWorkspace }: SidebarProps) {
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
-            className="text-blue-600 dark:text-blue-500 shrink-0"
+            className="text-slate-900 dark:text-slate-100 shrink-0"
           >
             <rect
               x="3"
@@ -102,7 +102,7 @@ export function Sidebar({ onNavigate, onOpenCreateWorkspace }: SidebarProps) {
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150 whitespace-nowrap ${
                 isActive
-                  ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                  ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-slate-100 dark:hover:bg-slate-800/70'
               }`
             }

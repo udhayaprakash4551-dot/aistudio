@@ -277,6 +277,27 @@ export const documentController = {
         );
         if (duplicate) {
           await removeStoredFile(file.filename);
+          const uploadedAgeMs =
+            Date.now() - (Date.parse(duplicate.uploadedAt) || 0);
+          const sameFileName =
+            duplicate.originalFileName.toLowerCase() ===
+            sanitizeDisplayFileName(file.originalname).toLowerCase();
+
+          // Idempotent retry window: if the exact same file was just uploaded seconds ago
+          // or is still actively processing after a client network drop, return it cleanly.
+          if (
+            sameFileName &&
+            (duplicate.status === 'uploading' ||
+              duplicate.status === 'processing' ||
+              (uploadedAgeMs >= 0 && uploadedAgeMs < 45_000))
+          ) {
+            if (duplicate.status === 'failed') {
+              enqueueDocumentProcessing(duplicate.id, user.uid);
+            }
+            res.status(200).json({ document: duplicate, idempotentReuse: true });
+            return;
+          }
+
           next(
             new AppError(
               `Duplicate file detected: "${duplicate.name}" has identical content in this workspace.`,

@@ -8,8 +8,10 @@ import {
 } from 'firebase/auth';
 import {
   firebaseClientConfig,
+  firebaseConfigSource,
   getCurrentHostname,
   isFirebaseConfigured,
+  type FirebaseConfigSource,
 } from '@/src/config/firebase';
 import { firebaseAuth } from './firebaseApp';
 
@@ -27,7 +29,21 @@ export interface AuthSignInErrorDetails {
   hostname: string;
   projectId: string;
   authDomain: string;
+  configSource: FirebaseConfigSource;
+  missingEnvVars: string[];
   isUnauthorizedDomain: boolean;
+}
+
+function getMissingViteFirebaseEnvVars(): string[] {
+  const required: [string, string | undefined][] = [
+    ['VITE_FIREBASE_API_KEY', import.meta.env.VITE_FIREBASE_API_KEY],
+    ['VITE_FIREBASE_AUTH_DOMAIN', import.meta.env.VITE_FIREBASE_AUTH_DOMAIN],
+    ['VITE_FIREBASE_PROJECT_ID', import.meta.env.VITE_FIREBASE_PROJECT_ID],
+    ['VITE_FIREBASE_APP_ID', import.meta.env.VITE_FIREBASE_APP_ID],
+  ];
+  return required
+    .filter(([, value]) => !value || !value.trim())
+    .map(([name]) => name);
 }
 
 function isLocalHostname(hostname: string): boolean {
@@ -42,6 +58,7 @@ export function formatFirebaseAuthError(error: unknown): AuthSignInErrorDetails 
   const hostname = getCurrentHostname();
   const projectId = firebaseClientConfig.projectId || '(unconfigured)';
   const authDomain = firebaseClientConfig.authDomain || '(unconfigured)';
+  const missingEnvVars = getMissingViteFirebaseEnvVars();
 
   const rawCode =
     typeof error === 'object' &&
@@ -62,10 +79,12 @@ export function formatFirebaseAuthError(error: unknown): AuthSignInErrorDetails 
     return {
       code: 'auth/unauthorized-domain',
       title: 'This website domain is not authorized for Google sign-in',
-      message: `Firebase project "${projectId}" rejected sign-in from "${hostname || 'this host'}". Add this exact hostname to Firebase Console > Authentication > Settings > Authorized domains.`,
+      message: `Firebase project "${projectId}" rejected sign-in from "${hostname || 'this host'}". Add this exact hostname to Firebase Console > Authentication > Settings > Authorized domains for project "${projectId}".`,
       hostname,
       projectId,
       authDomain,
+      configSource: firebaseConfigSource,
+      missingEnvVars,
       isUnauthorizedDomain: true,
     };
   }
@@ -79,6 +98,8 @@ export function formatFirebaseAuthError(error: unknown): AuthSignInErrorDetails 
       hostname,
       projectId,
       authDomain,
+      configSource: firebaseConfigSource,
+      missingEnvVars,
       isUnauthorizedDomain: false,
     };
   }
@@ -94,6 +115,8 @@ export function formatFirebaseAuthError(error: unknown): AuthSignInErrorDetails 
       hostname,
       projectId,
       authDomain,
+      configSource: firebaseConfigSource,
+      missingEnvVars,
       isUnauthorizedDomain: false,
     };
   }
@@ -106,6 +129,8 @@ export function formatFirebaseAuthError(error: unknown): AuthSignInErrorDetails 
       hostname,
       projectId,
       authDomain,
+      configSource: firebaseConfigSource,
+      missingEnvVars,
       isUnauthorizedDomain: false,
     };
   }
@@ -119,6 +144,8 @@ export function formatFirebaseAuthError(error: unknown): AuthSignInErrorDetails 
       hostname,
       projectId,
       authDomain,
+      configSource: firebaseConfigSource,
+      missingEnvVars,
       isUnauthorizedDomain: false,
     };
   }
@@ -131,6 +158,8 @@ export function formatFirebaseAuthError(error: unknown): AuthSignInErrorDetails 
       hostname,
       projectId,
       authDomain,
+      configSource: firebaseConfigSource,
+      missingEnvVars,
       isUnauthorizedDomain: false,
     };
   }
@@ -142,6 +171,8 @@ export function formatFirebaseAuthError(error: unknown): AuthSignInErrorDetails 
     hostname,
     projectId,
     authDomain,
+    configSource: firebaseConfigSource,
+    missingEnvVars,
     isUnauthorizedDomain: false,
   };
 }

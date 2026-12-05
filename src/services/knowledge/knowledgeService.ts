@@ -13,12 +13,30 @@ import type {
   LineageEvent,
 } from '@/src/types';
 
+const DEFAULT_KNOWLEDGE_STATS: KnowledgeStats = {
+  totalUnits: 0,
+  activeUnits: 0,
+  supersededUnits: 0,
+  disputedUnits: 0,
+  pendingUnits: 0,
+  entityCount: 0,
+  edgeCount: 0,
+  lineageEventCount: 0,
+};
+
 export const knowledgeService = {
   async getOverview(): Promise<{
     stats: KnowledgeStats;
     recentLineage: LineageEvent[];
   }> {
-    return apiRequest('/knowledge/overview');
+    const data = await apiRequest<{
+      stats?: KnowledgeStats;
+      recentLineage?: LineageEvent[];
+    }>('/knowledge/overview');
+    return {
+      stats: { ...DEFAULT_KNOWLEDGE_STATS, ...(data?.stats ?? {}) },
+      recentLineage: Array.isArray(data?.recentLineage) ? data.recentLineage : [],
+    };
   },
 
   async listUnits(params?: {
@@ -35,7 +53,14 @@ export const knowledgeService = {
     if (params?.entityId) query.set('entityId', params.entityId);
     if (params?.search) query.set('search', params.search);
     const qs = query.toString();
-    return apiRequest(`/knowledge/units${qs ? `?${qs}` : ''}`);
+    const data = await apiRequest<{
+      units?: KnowledgeUnit[];
+      stats?: KnowledgeStats;
+    }>(`/knowledge/units${qs ? `?${qs}` : ''}`);
+    return {
+      units: Array.isArray(data?.units) ? data.units : [],
+      stats: { ...DEFAULT_KNOWLEDGE_STATS, ...(data?.stats ?? {}) },
+    };
   },
 
   async getUnitDetail(id: string): Promise<KnowledgeUnitDetailResponse> {
@@ -73,7 +98,16 @@ export const knowledgeService = {
     if (params?.centerEntityId) query.set('centerEntityId', params.centerEntityId);
     if (params?.maxHops) query.set('maxHops', String(params.maxHops));
     const qs = query.toString();
-    return apiRequest(`/knowledge/graph${qs ? `?${qs}` : ''}`);
+    const data = await apiRequest<{
+      entities?: GraphEntity[];
+      edges?: GraphEdge[];
+      stats?: KnowledgeStats;
+    }>(`/knowledge/graph${qs ? `?${qs}` : ''}`);
+    return {
+      entities: Array.isArray(data?.entities) ? data.entities : [],
+      edges: Array.isArray(data?.edges) ? data.edges : [],
+      stats: { ...DEFAULT_KNOWLEDGE_STATS, ...(data?.stats ?? {}) },
+    };
   },
 
   async getLineage(params?: {
@@ -86,7 +120,12 @@ export const knowledgeService = {
     if (params?.documentId) query.set('documentId', params.documentId);
     if (params?.limit) query.set('limit', String(params.limit));
     const qs = query.toString();
-    return apiRequest(`/knowledge/lineage${qs ? `?${qs}` : ''}`);
+    const data = await apiRequest<{ events?: LineageEvent[] }>(
+      `/knowledge/lineage${qs ? `?${qs}` : ''}`
+    );
+    return {
+      events: Array.isArray(data?.events) ? data.events : [],
+    };
   },
 
   async extractForDocument(

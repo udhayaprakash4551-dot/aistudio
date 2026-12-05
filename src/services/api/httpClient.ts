@@ -154,11 +154,7 @@ export async function apiRequest<TResponse>(
       response = await executeRequest(false);
 
       // Force-refresh Firebase ID token once on 401
-      if (
-        response.status === 401 &&
-        !isPublicApiPath(path) &&
-        authService.getCurrentUser()
-      ) {
+      if (response.status === 401 && !isPublicApiPath(path)) {
         response = await executeRequest(true);
       }
 
@@ -204,6 +200,15 @@ export async function apiRequest<TResponse>(
     } catch {
       payload = null;
     }
+  } else if (response.status !== 204) {
+    const rawText = await response.text().catch(() => '');
+    if (rawText.trim().startsWith('{') || rawText.trim().startsWith('[')) {
+      try {
+        payload = JSON.parse(rawText) as unknown;
+      } catch {
+        payload = null;
+      }
+    }
   }
 
   if (!response.ok) {
@@ -213,6 +218,14 @@ export async function apiRequest<TResponse>(
       response.status,
       errBody?.error?.code ?? 'HTTP_ERROR',
       errBody?.error?.details
+    );
+  }
+
+  if (payload === null && response.status !== 204) {
+    throw new ApiClientError(
+      'Received an empty or invalid response from the server. Please try again.',
+      502,
+      'INVALID_API_RESPONSE'
     );
   }
 
@@ -236,11 +249,7 @@ export async function apiFetchBlob(
   for (let attempt = 0; attempt <= 2; attempt += 1) {
     try {
       response = await executeFetch(false);
-      if (
-        response.status === 401 &&
-        !isPublicApiPath(path) &&
-        authService.getCurrentUser()
-      ) {
+      if (response.status === 401 && !isPublicApiPath(path)) {
         response = await executeFetch(true);
       }
       if (RETRYABLE_HTTP_STATUSES.has(response.status) && attempt < 2) {
@@ -307,6 +316,16 @@ function sendAuthenticatedXhrUpload<TResponse>(
       }
 
       if (xhr.status >= 200 && xhr.status < 300) {
+        if (parsed === null) {
+          reject(
+            new ApiClientError(
+              'Server returned an empty upload response. Please retry.',
+              502,
+              'INVALID_UPLOAD_RESPONSE'
+            )
+          );
+          return;
+        }
         onProgress?.(100);
         resolve(parsed as TResponse);
         return;
@@ -329,6 +348,16 @@ function sendAuthenticatedXhrUpload<TResponse>(
           'The file upload timed out. Please try again.',
           504,
           'REQUEST_TIMEOUT'
+        )
+      );
+    };
+
+    xhr.onabort = () => {
+      reject(
+        new ApiClientError(
+          'The file upload was cancelled.',
+          0,
+          'UPLOAD_ABORTED'
         )
       );
     };
@@ -375,7 +404,7 @@ export async function apiUploadWithProgress<TResponse>(
     );
   } catch (error) {
     if (error instanceof ApiClientError) {
-      if (error.statusCode === 401 && authService.getCurrentUser()) {
+      if (error.statusCode === 401) {
         const refreshedToken = await authService.getIdToken(true);
         if (refreshedToken) {
           return sendAuthenticatedXhrUpload<TResponse>(

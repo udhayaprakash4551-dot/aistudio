@@ -1225,6 +1225,36 @@ export const knowledgeEvolutionService = {
           true
         );
 
+        // Synchronize Knowledge Graph: add a SUPERSEDES edge between primary entities (or document entities)
+        const sourceEntId = unit.entityIds[0] ?? null;
+        const targetEntId =
+          target.entityIds.find((id) => id !== sourceEntId) ??
+          target.entityIds[0] ??
+          null;
+        let createdEdgeId: string | null = null;
+        if (sourceEntId && targetEntId && sourceEntId !== targetEntId) {
+          const edge = knowledgeStore.upsertEdge(
+            {
+              id: makeEdgeId(),
+              ownerId: params.ownerId,
+              type: 'SUPERSEDES',
+              sourceEntityId: sourceEntId,
+              targetEntityId: targetEntId,
+              label: 'supersedes (reviewed)',
+              evidence: `Human approved supersession: "${unit.title}" supersedes "${target.title}". ${reasonText}`,
+              confidence: 1.0,
+              sourceDocumentId: unit.sourceDocumentId,
+              sourceDocumentName: unit.sourceDocumentName,
+              sourceReference: unit.sourceReference,
+              knowledgeUnitId: unit.id,
+              createdAt: now,
+              updatedAt: now,
+            },
+            true
+          );
+          createdEdgeId = edge.id;
+        }
+
         updatedUnit = {
           ...unit,
           status: 'ACTIVE',
@@ -1233,6 +1263,10 @@ export const knowledgeEvolutionService = {
           supersedesId: target.id,
           candidateTargetId: null,
           contradictsIds: unit.contradictsIds.filter((id) => id !== target.id),
+          relationshipIds:
+            createdEdgeId && !unit.relationshipIds.includes(createdEdgeId)
+              ? [...unit.relationshipIds, createdEdgeId]
+              : unit.relationshipIds,
           validity: {
             ...unit.validity,
             reviewStatus: 'HUMAN_APPROVED',
@@ -1304,9 +1338,49 @@ export const knowledgeEvolutionService = {
       };
       changeType = 'REJECTED';
     } else {
+      const targetId = unit.candidateTargetId ?? unit.contradictsIds[0] ?? null;
+      const target = targetId
+        ? knowledgeStore.getKnowledgeUnit(targetId, params.ownerId)
+        : undefined;
+      let disputedEdgeId: string | null = null;
+      if (target) {
+        relatedId = target.id;
+        relatedTitle = target.title;
+        const sourceEntId = unit.entityIds[0] ?? null;
+        const targetEntId =
+          target.entityIds.find((id) => id !== sourceEntId) ??
+          target.entityIds[0] ??
+          null;
+        if (sourceEntId && targetEntId && sourceEntId !== targetEntId) {
+          const edge = knowledgeStore.upsertEdge(
+            {
+              id: makeEdgeId(),
+              ownerId: params.ownerId,
+              type: 'CONTRADICTS',
+              sourceEntityId: sourceEntId,
+              targetEntityId: targetEntId,
+              label: 'contradicts (flagged)',
+              evidence: `Flagged as disputed during human review: "${unit.title}" vs "${target.title}". ${reasonText}`,
+              confidence: 0.95,
+              sourceDocumentId: unit.sourceDocumentId,
+              sourceDocumentName: unit.sourceDocumentName,
+              sourceReference: unit.sourceReference,
+              knowledgeUnitId: unit.id,
+              createdAt: now,
+              updatedAt: now,
+            },
+            true
+          );
+          disputedEdgeId = edge.id;
+        }
+      }
       updatedUnit = {
         ...unit,
         status: 'DISPUTED',
+        relationshipIds:
+          disputedEdgeId && !unit.relationshipIds.includes(disputedEdgeId)
+            ? [...unit.relationshipIds, disputedEdgeId]
+            : unit.relationshipIds,
         validity: {
           ...unit.validity,
           reviewStatus: 'PENDING_REVIEW',

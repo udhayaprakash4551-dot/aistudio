@@ -203,7 +203,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const notifiedFinishedIds = useRef<Set<string>>(new Set());
   const syncingExtractedIds = useRef<Set<string>>(new Set());
+  const deletedDocumentIdsRef = useRef<Set<string>>(new Set());
+  const uploadQueueRef = useRef<UploadQueueItem[]>([]);
   const inFlightRefreshRef = useRef<{ uid: string; promise: Promise<void> } | null>(null);
+
+  useEffect(() => {
+    uploadQueueRef.current = uploadQueue;
+  }, [uploadQueue]);
 
   const dismissNotice = useCallback((id: string) => {
     setNotices((prev) => prev.filter((item) => item.id !== id));
@@ -276,6 +282,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await authService.signOut();
     notifiedFinishedIds.current.clear();
     syncingExtractedIds.current.clear();
+    deletedDocumentIdsRef.current.clear();
     setWorkspaces([]);
     setDocuments([]);
     setUploadQueue([]);
@@ -307,12 +314,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const syncProcessedDocumentToCloud = useCallback(
     async (uid: string, documentId: string) => {
-      if (syncingExtractedIds.current.has(documentId)) {
+      if (
+        syncingExtractedIds.current.has(documentId) ||
+        deletedDocumentIdsRef.current.has(documentId)
+      ) {
         return;
       }
       syncingExtractedIds.current.add(documentId);
       try {
         const payload = await documentService.getDocumentContent(documentId);
+        if (deletedDocumentIdsRef.current.has(documentId)) {
+          return;
+        }
         if (payload.document.status === 'processed' && payload.content) {
           await firestoreRepository.saveExtractedContent(
             uid,
@@ -323,7 +336,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           await firestoreRepository.saveDocument(uid, payload.document);
         }
       } catch (error) {
-        console.error('Failed to sync extracted content to Firestore:', error);
+        console.warn('[Echo Sync] Non-fatal cloud sync warning:', error);
       } finally {
         syncingExtractedIds.current.delete(documentId);
       }
@@ -505,9 +518,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const pollStatuses = async () => {
       await Promise.all(
         processingDocIds.map(async (docId) => {
+          if (cancelled || deletedDocumentIdsRef.current.has(docId)) {
+            return;
+          }
           try {
             const statusSnap = await documentService.getDocumentStatus(docId);
-            if (cancelled) {
+            if (cancelled || deletedDocumentIdsRef.current.has(docId)) {
               return;
             }
 
@@ -560,27 +576,39 @@ export function AppProvider({ children }: { children: ReactNode }) {
               notifiedFinishedIds.current.add(docId);
               if (statusSnap.status === 'processed') {
                 await syncProcessedDocumentToCloud(uid, docId);
-                notify(
-                  `Processed document (${statusSnap.wordCount ?? 0} words across ${statusSnap.sectionCount ?? 0} section(s)) and saved to cloud.`,
-                  'success'
-                );
+                if (!deletedDocumentIdsRef.current.has(docId)) {
+                  notify(
+                    `Processed document (${statusSnap.wordCount ?? 0} words across ${statusSnap.sectionCount ?? 0} section(s)) and saved to cloud.`,
+                    'success'
+                  );
+                }
               } else {
                 const failedDoc = await documentService
                   .getDocument(docId)
                   .catch(() => null);
-                if (failedDoc) {
+                if (failedDoc && !deletedDocumentIdsRef.current.has(docId)) {
                   void firestoreRepository
                     .saveDocument(uid, failedDoc)
                     .catch(() => undefined);
                 }
-                notify(
-                  `Processing failed: ${statusSnap.errorMessage ?? 'Check document details.'}`,
-                  'error'
-                );
+                if (!deletedDocumentIdsRef.current.has(docId)) {
+                  notify(
+                    `Processing failed: ${statusSnap.errorMessage ?? 'Check document details.'}`,
+                    'error'
+                  );
+                }
               }
             }
-          } catch {
-            // Ignore transient polling errors; next tick retries
+          } catch (pollErr) {
+            // If document was deleted on backend (404), remove from active polling state
+            if (
+              pollErr instanceof ApiClientError &&
+              pollErr.statusCode === 404
+            ) {
+              setUploadQueue((prev) =>
+                prev.filter((item) => item.uploadedDocumentId !== docId)
+              );
+            }
           }
         })
       );
@@ -697,7 +725,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      const target = uploadQueue.find((item) => item.clientId === clientId);
+      const target = uploadQueueRef.current.find(
+        (item) => item.clientId === clientId
+      );
       if (
         !target ||
         target.status === 'uploading' ||
@@ -759,10 +789,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
           },
         });
 
+        deletedDocumentIdsRef.current.delete(created.id);
         notifiedFinishedIds.current.delete(created.id);
-
-        // Persist initial metadata record immediately in Firestore
-        await firestoreRepository.saveDocument(firebaseUser.uid, created, 0);
 
         setUploadQueue((prev) =>
           prev.map((item) =>
@@ -782,14 +810,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
           )
         );
 
-        setDocuments((prev) => [created, ...prev]);
-        setWorkspaces((prev) =>
-          prev.map((ws) =>
-            ws.id === created.workspaceId
-              ? { ...ws, documentCount: ws.documentCount + 1 }
-              : ws
-          )
-        );
+        setDocuments((prev) => {
+          const exists = prev.some((d) => d.id === created.id);
+          if (exists) {
+            return prev.map((d) => (d.id === created.id ? created : d));
+          }
+          setWorkspaces((wsPrev) =>
+            wsPrev.map((ws) =>
+              ws.id === created.workspaceId
+                ? { ...ws, documentCount: ws.documentCount + 1 }
+                : ws
+            )
+          );
+          return [created, ...prev];
+        });
+
+        // Persist initial metadata record in Firestore non-fatally so backend processing is never interrupted
+        try {
+          await firestoreRepository.saveDocument(firebaseUser.uid, created, 0);
+        } catch (cloudErr) {
+          console.warn(
+            '[Echo Upload] Non-fatal Firestore initial save warning:',
+            cloudErr
+          );
+        }
       } catch (error) {
         const isDuplicateConflict =
           error instanceof ApiClientError &&
@@ -821,15 +865,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
         notify(`Could not upload "${target.name}": ${message}`, 'error');
       }
     },
-    [firebaseUser, notify, uploadQueue]
+    [firebaseUser, notify]
   );
 
   const uploadAllSelected = useCallback(async () => {
-    const pendingItems = uploadQueue.filter((item) => item.status === 'selected');
-    await Promise.all(
-      pendingItems.map((item) => uploadQueuedItem(item.clientId))
-    );
-  }, [uploadQueue, uploadQueuedItem]);
+    const pendingIds = uploadQueueRef.current
+      .filter((item) => item.status === 'selected')
+      .map((item) => item.clientId);
+
+    if (pendingIds.length === 0) {
+      return;
+    }
+
+    // Bounded concurrency (max 2 parallel uploads) prevents XHR connection saturation
+    const concurrency = Math.min(2, pendingIds.length);
+    let cursor = 0;
+
+    const runWorker = async () => {
+      while (cursor < pendingIds.length) {
+        const index = cursor;
+        cursor += 1;
+        const clientId = pendingIds[index];
+        if (clientId) {
+          await uploadQueuedItem(clientId);
+        }
+      }
+    };
+
+    await Promise.all(Array.from({ length: concurrency }, () => runWorker()));
+  }, [uploadQueuedItem]);
 
   const removeQueuedItem = useCallback((clientId: string) => {
     setUploadQueue((prev) => prev.filter((item) => item.clientId !== clientId));
@@ -848,9 +912,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!firebaseUser) {
         throw new Error('Authentication required.');
       }
+      deletedDocumentIdsRef.current.delete(documentId);
       notifiedFinishedIds.current.delete(documentId);
       const updated = await documentService.reprocessDocument(documentId);
-      await firestoreRepository.saveDocument(firebaseUser.uid, updated);
 
       setDocuments((prev) =>
         prev.map((doc) => (doc.id === documentId ? updated : doc))
@@ -868,6 +932,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
             : item
         )
       );
+
+      try {
+        await firestoreRepository.saveDocument(firebaseUser.uid, updated);
+      } catch (cloudErr) {
+        console.warn('[Echo Reprocess] Non-fatal Firestore save warning:', cloudErr);
+      }
+
       notify(`Reprocessing "${updated.name}"...`, 'info');
       return updated;
     },
@@ -921,7 +992,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      await firestoreRepository.saveDocument(firebaseUser.uid, updated);
+      try {
+        await firestoreRepository.saveDocument(firebaseUser.uid, updated);
+      } catch (cloudErr) {
+        console.warn('[Echo Metadata] Non-fatal Firestore save warning:', cloudErr);
+      }
 
       setDocuments((prev) =>
         prev.map((doc) => (doc.id === documentId ? updated : doc))
@@ -954,12 +1029,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
 
       const target = documents.find((doc) => doc.id === documentId);
+      deletedDocumentIdsRef.current.add(documentId);
 
       // Remove original file, extracted content, vectors, and knowledge graph data on backend
       try {
         await documentService.deleteDocument(documentId);
       } catch (error) {
         if (!(error instanceof ApiClientError && error.statusCode === 404)) {
+          deletedDocumentIdsRef.current.delete(documentId);
           const message =
             error instanceof Error
               ? error.message
@@ -1018,6 +1095,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await firestoreRepository.createWorkspace(created);
       void workspaceService
         .createWorkspace({
+          id: created.id,
           name: created.name,
           description: created.description,
         })

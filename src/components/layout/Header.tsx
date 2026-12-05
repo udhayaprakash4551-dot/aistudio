@@ -1,6 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Menu, Upload } from 'lucide-react';
-import { Button } from '@/src/components/common/Button';
 import { PRIMARY_NAV_ITEMS } from '@/src/constants/navigation';
 import { useDocuments } from '@/src/hooks/useDocuments';
 import { useWorkspaces } from '@/src/hooks/useWorkspaces';
@@ -83,14 +82,14 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
       </div>
 
       <div className="flex items-center gap-3 shrink-0">
-        <Button
-          variant="primary"
-          size="sm"
-          icon={<Upload className="w-3.5 h-3.5" />}
+        <button
+          type="button"
           onClick={() => navigate('/documents?focus=upload')}
+          className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
-          Upload files
-        </Button>
+          <Upload className="w-3.5 h-3.5" strokeWidth={1.75} />
+          <span>Upload files</span>
+        </button>
       </div>
     </header>
   );

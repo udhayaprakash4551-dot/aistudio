@@ -8,11 +8,20 @@ import type {
 
 export const workspaceService = {
   async listWorkspaces(): Promise<Workspace[]> {
-    const data = await apiRequest<{ workspaces: Workspace[] }>('/workspaces');
-    return data.workspaces;
+    const data = await apiRequest<{ workspaces?: Workspace[] }>('/workspaces');
+    return Array.isArray(data?.workspaces)
+      ? data.workspaces.map((ws) => ({
+          ...ws,
+          collections: Array.isArray(ws?.collections) ? ws.collections : [],
+          documentCount:
+            typeof ws?.documentCount === 'number' ? ws.documentCount : 0,
+        }))
+      : [];
   },
 
-  async createWorkspace(input: CreateWorkspaceInput): Promise<Workspace> {
+  async createWorkspace(
+    input: CreateWorkspaceInput & { id?: string }
+  ): Promise<Workspace> {
     const data = await apiRequest<{ workspace: Workspace }>('/workspaces', {
       method: 'POST',
       body: JSON.stringify(input),

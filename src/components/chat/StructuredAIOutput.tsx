@@ -200,7 +200,7 @@ export function StructuredAIOutput({
       answer,
       answeredFromDocuments,
       missingInfoNote,
-      keyPoints,
+      keyPoints = [],
       graphPaths,
       graphCitations,
     } = result.data;
@@ -256,7 +256,7 @@ export function StructuredAIOutput({
                   <div className="flex flex-wrap items-center gap-1.5 font-medium text-slate-800 dark:text-slate-200">
                     <span>{rel.fromEntity}</span>
                     <span className="font-mono text-[11px] text-blue-600 dark:text-blue-400">
-                      —{rel.relation.replace(/_/g, ' ')}→
+                      —{(rel.relation ?? 'RELATED_TO').replace(/_/g, ' ')}→
                     </span>
                     <span>{rel.toEntity}</span>
                     <span className="text-slate-400 dark:text-slate-500 font-normal ml-auto">
@@ -274,7 +274,7 @@ export function StructuredAIOutput({
             {graphPaths && graphPaths.length > 0 && (
               <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                 Graph-steered retrieval expanded up to{' '}
-                {Math.max(...graphPaths.map((p) => p.hops))} hops across{' '}
+                {Math.max(...graphPaths.map((p) => p.hops ?? 1))} hops across{' '}
                 {graphPaths.length} ranked relationship path(s).
               </p>
             )}
@@ -287,7 +287,11 @@ export function StructuredAIOutput({
   }
 
   if (result.operation === 'summarizeDocument') {
-    const { overview, keyPoints, chapterSummaries } = result.data;
+    const {
+      overview,
+      keyPoints = [],
+      chapterSummaries = [],
+    } = result.data;
     return (
       <div className="space-y-4">
         <div>
@@ -352,7 +356,7 @@ export function StructuredAIOutput({
   }
 
   if (result.operation === 'extractTopics') {
-    const { topics, keyPoints } = result.data;
+    const { topics = [], keyPoints = [] } = result.data;
     return (
       <div className="space-y-4">
         <div>
@@ -382,7 +386,7 @@ export function StructuredAIOutput({
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                   {topic.summary}
                 </p>
-                {topic.keywords.length > 0 && (
+                {Array.isArray(topic.keywords) && topic.keywords.length > 0 && (
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Keywords: {topic.keywords.join(', ')}
                   </p>
@@ -411,7 +415,12 @@ export function StructuredAIOutput({
   }
 
   if (result.operation === 'generateStructuredNotes') {
-    const { title, sections, keyTakeaways, definitions } = result.data;
+    const {
+      title,
+      sections = [],
+      keyTakeaways = [],
+      definitions = [],
+    } = result.data;
     return (
       <div className="space-y-4">
         <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
@@ -439,7 +448,7 @@ export function StructuredAIOutput({
                   {section.summary}
                 </p>
               )}
-              {section.bullets.length > 0 && (
+              {Array.isArray(section.bullets) && section.bullets.length > 0 && (
                 <ul className="list-disc pl-5 space-y-1 text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
                   {section.bullets.map((bullet, bIdx) => (
                     <li key={bIdx}>{bullet}</li>
@@ -492,7 +501,7 @@ export function StructuredAIOutput({
   }
 
   if (result.operation === 'extractDefinitions') {
-    const { definitions } = result.data;
+    const { definitions = [] } = result.data;
     return (
       <div className="space-y-3">
         <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -538,12 +547,15 @@ export function StructuredAIOutput({
     );
   }
 
+  const questions = Array.isArray(result.data?.questions)
+    ? result.data.questions
+    : [];
   return (
     <div className="space-y-3">
       <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-        Comprehension Quiz ({result.data.questions.length} questions)
+        Comprehension Quiz ({questions.length} questions)
       </h4>
-      <InteractiveQuizList questions={result.data.questions} />
+      <InteractiveQuizList questions={questions} />
       <SourcesFooter sources={sources} contextMetadata={contextMetadata} />
     </div>
   );
