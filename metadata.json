@@ -1,0 +1,6 @@
+{
+  "name": "Knowly AI",
+  "description": "Universal Document Intelligence Platform for organizing multi-format documents and preparing AI-assisted knowledge workflows.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,313 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isVerifiedEmail() {
+      return isAuthenticated()
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedEmail() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isVerifiedEmail() && resource.data.ownerId == request.auth.uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+        || request.auth.token.email == 'udhayaprakash4551@gmail.com'
+      );
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isNullableString(val, maxLen) {
+      return val == null || (val is string && val.size() <= maxLen);
+    }
+
+    function isNullableNumber(val, minVal, maxVal) {
+      return val == null || ((val is int || val is float) && val >= minVal && val <= maxVal);
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() >= 3
+        && email.size() <= 254
+        && email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    function isValidPreferences(prefs) {
+      return prefs is map
+        && prefs.keys().hasOnly(['theme', 'defaultWorkspaceId', 'compactDocumentRows'])
+        && prefs.keys().hasAll(['theme', 'defaultWorkspaceId', 'compactDocumentRows'])
+        && prefs.theme in ['light', 'dark', 'system']
+        && isNullableString(prefs.defaultWorkspaceId, 128)
+        && prefs.compactDocumentRows is bool;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'preferences', 'createdAt', 'updatedAt'])
+        && data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'preferences', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidEmail(data.email)
+        && isValidString(data.displayName, 1, 120)
+        && data.role in ['user', 'admin']
+        && isValidPreferences(data.preferences)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspace(data, workspaceId) {
+      return data.keys().hasOnly(['id', 'ownerId', 'name', 'description', 'collections', 'createdAt', 'updatedAt'])
+        && data.keys().hasAll(['id', 'ownerId', 'name', 'description', 'collections', 'createdAt', 'updatedAt'])
+        && isValidId(workspaceId)
+        && data.id == workspaceId
+        && data.ownerId == request.auth.uid
+        && isValidString(data.name, 2, 80)
+        && isValidString(data.description, 0, 300)
+        && data.collections is list
+        && data.collections.size() <= 50
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDocumentRecord(data, documentId) {
+      return data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'originalFileName', 'storedFileName',
+          'mimeType', 'extension', 'category', 'sizeBytes', 'checksumSha256',
+          'status', 'processingProgress', 'processingStage',
+          'workspaceId', 'collectionId', 'description', 'tags',
+          'uploadedAt', 'processedAt', 'errorMessage', 'extractionNotes',
+          'wordCount', 'sectionCount', 'blockCount', 'ocrUsed', 'warnings',
+          'extractedChunkCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'id', 'ownerId', 'name', 'originalFileName', 'storedFileName',
+          'mimeType', 'extension', 'category', 'sizeBytes', 'checksumSha256',
+          'status', 'processingProgress', 'processingStage',
+          'workspaceId', 'collectionId', 'description', 'tags',
+          'uploadedAt', 'processedAt', 'errorMessage', 'extractionNotes',
+          'wordCount', 'sectionCount', 'blockCount', 'ocrUsed', 'warnings',
+          'extractedChunkCount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(documentId)
+        && data.id == documentId
+        && data.ownerId == request.auth.uid
+        && isValidString(data.name, 1, 180)
+        && isValidString(data.originalFileName, 1, 180)
+        && isValidString(data.storedFileName, 1, 200)
+        && isValidString(data.mimeType, 1, 128)
+        && isValidString(data.extension, 1, 12)
+        && data.category in ['pdf', 'presentation', 'document', 'text', 'spreadsheet', 'image']
+        && (data.sizeBytes is int || data.sizeBytes is float)
+        && data.sizeBytes > 0
+        && data.sizeBytes <= 104857600
+        && isValidString(data.checksumSha256, 64, 64)
+        && data.status in ['selected', 'uploading', 'uploaded', 'processing', 'processed', 'failed']
+        && (data.processingProgress is int || data.processingProgress is float)
+        && data.processingProgress >= 0
+        && data.processingProgress <= 100
+        && isNullableString(data.processingStage, 200)
+        && isNullableString(data.workspaceId, 128)
+        && isNullableString(data.collectionId, 128)
+        && isValidString(data.description, 0, 500)
+        && data.tags is list
+        && data.tags.size() <= 12
+        && isValidString(data.uploadedAt, 10, 40)
+        && isNullableString(data.processedAt, 40)
+        && isNullableString(data.errorMessage, 1000)
+        && isValidString(data.extractionNotes, 0, 1000)
+        && isNullableNumber(data.wordCount, 0, 50000000)
+        && isNullableNumber(data.sectionCount, 0, 100000)
+        && isNullableNumber(data.blockCount, 0, 500000)
+        && data.ocrUsed is bool
+        && data.warnings is list
+        && data.warnings.size() <= 50
+        && data.extractedChunkCount is int
+        && data.extractedChunkCount >= 0
+        && data.extractedChunkCount <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExtractedChunk(data, documentId, chunkId) {
+      return data.keys().hasOnly([
+          'chunkId', 'documentId', 'ownerId', 'chunkIndex',
+          'totalChunks', 'payloadJson', 'extractedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'chunkId', 'documentId', 'ownerId', 'chunkIndex',
+          'totalChunks', 'payloadJson', 'extractedAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(chunkId)
+        && data.chunkId == chunkId
+        && data.documentId == documentId
+        && data.ownerId == request.auth.uid
+        && data.chunkIndex is int
+        && data.chunkIndex >= 0
+        && data.chunkIndex < 40
+        && data.totalChunks is int
+        && data.totalChunks >= 1
+        && data.totalChunks <= 40
+        && data.chunkIndex < data.totalChunks
+        && isValidString(data.payloadJson, 1, 500000)
+        && isValidString(data.extractedAt, 10, 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Default Deny Catch-All
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // User Profiles: /users/{userId}
+    // ===============================================================
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin() && request.query.limit <= 100;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(request.resource.data, userId)
+        && (request.resource.data.role == 'user' || isAdmin())
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidUserProfile(request.resource.data, userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'preferences', 'updatedAt'])
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isAdmin();
+    }
+
+    // ===============================================================
+    // Workspaces: /workspaces/{workspaceId}
+    // ===============================================================
+    match /workspaces/{workspaceId} {
+      allow get: if isDocOwner() || isAdmin();
+      allow list: if isVerifiedEmail()
+        && resource.data.ownerId == request.auth.uid
+        && request.query.limit <= 100;
+
+      allow create: if isVerifiedEmail()
+        && isValidWorkspace(request.resource.data, workspaceId)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isDocOwner()
+        && isValidWorkspace(request.resource.data, workspaceId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'collections', 'updatedAt'])
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    // ===============================================================
+    // Documents: /documents/{documentId}
+    // ===============================================================
+    match /documents/{documentId} {
+      allow get: if isDocOwner() || isAdmin();
+      allow list: if isVerifiedEmail()
+        && resource.data.ownerId == request.auth.uid
+        && request.query.limit <= 100;
+
+      allow create: if isVerifiedEmail()
+        && isValidDocumentRecord(request.resource.data, documentId)
+        && (request.resource.data.workspaceId == null
+            || (exists(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId))
+                && get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.ownerId == request.auth.uid))
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isDocOwner()
+        && isValidDocumentRecord(request.resource.data, documentId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'description', 'tags', 'workspaceId', 'collectionId',
+          'status', 'processingProgress', 'processingStage', 'processedAt',
+          'errorMessage', 'extractionNotes', 'wordCount', 'sectionCount',
+          'blockCount', 'ocrUsed', 'warnings', 'extractedChunkCount', 'updatedAt'
+        ])
+        && (request.resource.data.workspaceId == null
+            || request.resource.data.workspaceId == resource.data.workspaceId
+            || (exists(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId))
+                && get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.ownerId == request.auth.uid))
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.originalFileName == resource.data.originalFileName
+        && request.resource.data.storedFileName == resource.data.storedFileName
+        && request.resource.data.checksumSha256 == resource.data.checksumSha256
+        && request.resource.data.uploadedAt == resource.data.uploadedAt
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isDocOwner() || isAdmin();
+
+      // ===============================================================
+      // Extracted Content Chunks: /documents/{documentId}/extracted/{chunkId}
+      // ===============================================================
+      match /extracted/{chunkId} {
+        allow get: if isDocOwner() || isAdmin();
+        allow list: if isVerifiedEmail()
+          && resource.data.ownerId == request.auth.uid
+          && request.query.limit <= 100;
+
+        allow create: if isVerifiedEmail()
+          && exists(/databases/$(database)/documents/documents/$(documentId))
+          && get(/databases/$(database)/documents/documents/$(documentId)).data.ownerId == request.auth.uid
+          && isValidExtractedChunk(request.resource.data, documentId, chunkId)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isDocOwner()
+          && isValidExtractedChunk(request.resource.data, documentId, chunkId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'totalChunks', 'payloadJson', 'extractedAt', 'updatedAt'
+          ])
+          && request.resource.data.chunkId == resource.data.chunkId
+          && request.resource.data.documentId == resource.data.documentId
+          && request.resource.data.ownerId == resource.data.ownerId
+          && request.resource.data.chunkIndex == resource.data.chunkIndex
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isDocOwner() || isAdmin();
+      }
+    }
+  }
+}

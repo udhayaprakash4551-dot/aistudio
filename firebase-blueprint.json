@@ -1,0 +1,167 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Knowly AI user profile and UI preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Authentication UID." },
+        "email": { "type": "string", "format": "email", "description": "Verified user email address." },
+        "displayName": { "type": "string", "description": "Display name shown in workspace UI." },
+        "role": { "type": "string", "enum": ["user", "admin"], "description": "Role for access control." },
+        "preferences": {
+          "type": "object",
+          "properties": {
+            "theme": { "type": "string", "enum": ["light", "dark", "system"] },
+            "defaultWorkspaceId": { "type": ["string", "null"] },
+            "compactDocumentRows": { "type": "boolean" }
+          },
+          "required": ["theme", "defaultWorkspaceId", "compactDocumentRows"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "preferences", "createdAt", "updatedAt"]
+    },
+    "Workspace": {
+      "title": "Workspace",
+      "description": "User-owned workspace organizing documents into named collections.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "collections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "workspaceId": { "type": "string" },
+              "name": { "type": "string" },
+              "description": { "type": "string" },
+              "createdAt": { "type": "string" }
+            },
+            "required": ["id", "workspaceId", "name", "description", "createdAt"]
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "description", "collections", "createdAt", "updatedAt"]
+    },
+    "DocumentRecord": {
+      "title": "DocumentRecord",
+      "description": "Persistent metadata and processing status for an uploaded document (original file stored separately on backend storage; extracted content stored in subcollection).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string" },
+        "originalFileName": { "type": "string" },
+        "storedFileName": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "extension": { "type": "string" },
+        "category": { "type": "string", "enum": ["pdf", "presentation", "document", "text", "spreadsheet", "image"] },
+        "sizeBytes": { "type": "number" },
+        "checksumSha256": { "type": "string" },
+        "status": { "type": "string", "enum": ["selected", "uploading", "uploaded", "processing", "processed", "failed"] },
+        "processingProgress": { "type": "number" },
+        "processingStage": { "type": ["string", "null"] },
+        "workspaceId": { "type": ["string", "null"] },
+        "collectionId": { "type": ["string", "null"] },
+        "description": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "uploadedAt": { "type": "string", "format": "date-time" },
+        "processedAt": { "type": ["string", "null"] },
+        "errorMessage": { "type": ["string", "null"] },
+        "extractionNotes": { "type": "string" },
+        "wordCount": { "type": ["number", "null"] },
+        "sectionCount": { "type": ["number", "null"] },
+        "blockCount": { "type": ["number", "null"] },
+        "ocrUsed": { "type": "boolean" },
+        "warnings": { "type": "array", "items": { "type": "string" } },
+        "extractedChunkCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "originalFileName",
+        "storedFileName",
+        "mimeType",
+        "extension",
+        "category",
+        "sizeBytes",
+        "checksumSha256",
+        "status",
+        "processingProgress",
+        "processingStage",
+        "workspaceId",
+        "collectionId",
+        "description",
+        "tags",
+        "uploadedAt",
+        "processedAt",
+        "errorMessage",
+        "extractionNotes",
+        "wordCount",
+        "sectionCount",
+        "blockCount",
+        "ocrUsed",
+        "warnings",
+        "extractedChunkCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExtractedContentChunk": {
+      "title": "ExtractedContentChunk",
+      "description": "Chunked serialized JSON slice of normalized extracted document content stored separately from metadata.",
+      "type": "object",
+      "properties": {
+        "chunkId": { "type": "string" },
+        "documentId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "chunkIndex": { "type": "number" },
+        "totalChunks": { "type": "number" },
+        "payloadJson": { "type": "string" },
+        "extractedAt": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "chunkId",
+        "documentId",
+        "ownerId",
+        "chunkIndex",
+        "totalChunks",
+        "payloadJson",
+        "extractedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Private profile and preferences per authenticated user."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": "Workspace",
+      "description": "Workspaces owned by a single user (scoped via ownerId)."
+    },
+    "/documents/{documentId}": {
+      "schema": "DocumentRecord",
+      "description": "Uploaded document metadata, validation checksum, and processing lifecycle status."
+    },
+    "/documents/{documentId}/extracted/{chunkId}": {
+      "schema": "ExtractedContentChunk",
+      "description": "Chunked normalized extracted content blocks stored separately from metadata."
+    }
+  }
+}
