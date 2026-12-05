@@ -322,7 +322,7 @@ export function DocumentPreviewPage() {
       <ConfirmDialog
         open={deleteOpen}
         title="Remove document"
-        message={`Remove "${documentRecord.name}" from Knowly AI? This deletes the uploaded file, metadata, and extracted content blocks.`}
+        message={`Remove "${documentRecord.name}" from Echo? This deletes the uploaded file, metadata, extracted content, and linked knowledge records.`}
         confirmLabel="Remove document"
         destructive
         isBusy={isDeleting}

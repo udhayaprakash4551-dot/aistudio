@@ -42,7 +42,8 @@ function getTimeoutForPath(path: string): number {
   if (
     path.startsWith('/ai/') ||
     path.startsWith('/knowledge/ask') ||
-    path.startsWith('/knowledge/extract')
+    path.startsWith('/knowledge/extract') ||
+    path.startsWith('/proactive/')
   ) {
     return LONG_TIMEOUT_MS;
   }
@@ -86,7 +87,7 @@ async function fetchWithTimeout(
       );
     }
     throw new ApiClientError(
-      'Network connection interrupted while contacting the Knowly AI API server.',
+      'Network connection interrupted while contacting the Echo API server.',
       0,
       'NETWORK_ERROR'
     );
@@ -187,7 +188,7 @@ export async function apiRequest<TResponse>(
     throw (
       lastError ??
       new ApiClientError(
-        'Unable to reach the Knowly AI API server.',
+        'Unable to reach the Echo API server.',
         0,
         'NETWORK_ERROR'
       )
@@ -256,7 +257,7 @@ export async function apiFetchBlob(
   }
 
   if (!response) {
-    throw new ApiClientError('Unable to reach the Knowly AI API server.', 0, 'NETWORK_ERROR');
+    throw new ApiClientError('Unable to reach the Echo API server.', 0, 'NETWORK_ERROR');
   }
 
   if (!response.ok) {

@@ -7,6 +7,7 @@ import {
   MessageSquareText,
   Network,
   Plus,
+  Radar,
   Settings,
 } from 'lucide-react';
 import { PRIMARY_NAV_ITEMS, type NavRouteItem } from '@/src/constants/navigation';
@@ -29,6 +30,8 @@ function renderNavIcon(iconName: NavRouteItem['iconName']) {
       return <FolderKanban className={cls} aria-hidden="true" />;
     case 'knowledge':
       return <Network className={cls} aria-hidden="true" />;
+    case 'proactive':
+      return <Radar className={cls} aria-hidden="true" />;
     case 'assistant':
       return <MessageSquareText className={cls} aria-hidden="true" />;
     case 'settings':
@@ -80,8 +83,8 @@ export function Sidebar({ onNavigate, onOpenCreateWorkspace }: SidebarProps) {
               strokeLinecap="round"
             />
           </svg>
-          <span className="font-semibold text-base tracking-tight">
-            Knowly AI
+          <span className="font-bold text-base tracking-tight">
+            Echo
           </span>
         </NavLink>
       </div>

@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { Loader2 } from 'lucide-react';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type ButtonSize = 'sm' | 'md';
@@ -7,6 +8,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   icon?: ReactNode;
+  loading?: boolean;
   children: ReactNode;
 }
 
@@ -30,6 +32,8 @@ export function Button({
   variant = 'secondary',
   size = 'md',
   icon,
+  loading = false,
+  disabled,
   children,
   className = '',
   type = 'button',
@@ -38,10 +42,15 @@ export function Button({
   return (
     <button
       type={type}
+      disabled={disabled || loading}
       className={`inline-flex items-center justify-center font-medium rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
       {...props}
     >
-      {icon && <span className="shrink-0">{icon}</span>}
+      {loading ? (
+        <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+      ) : (
+        icon && <span className="shrink-0">{icon}</span>
+      )}
       <span>{children}</span>
     </button>
   );

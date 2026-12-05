@@ -7,6 +7,7 @@ export interface NavRouteItem {
     | 'documents'
     | 'workspace'
     | 'knowledge'
+    | 'proactive'
     | 'assistant'
     | 'settings';
 }
@@ -35,6 +36,12 @@ export const PRIMARY_NAV_ITEMS: readonly NavRouteItem[] = [
     label: 'Knowledge',
     breadcrumb: 'Knowledge Intelligence',
     iconName: 'knowledge',
+  },
+  {
+    path: '/proactive',
+    label: 'Decision Intel',
+    breadcrumb: 'Proactive & Decision Intelligence',
+    iconName: 'proactive',
   },
   {
     path: '/assistant',

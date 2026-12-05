@@ -11,6 +11,7 @@ import {
 import type { ExtractedDocumentContent } from '../types/extraction.ts';
 import type { ServerFileCategory } from '../utils/fileValidation.ts';
 import { knowledgeStore } from './knowledge/knowledgeStore.ts';
+import { proactiveStore } from './proactive/proactiveStore.ts';
 import { vectorStore } from './rag/vectorStore.ts';
 
 export type ServerDocumentStatus =
@@ -511,11 +512,13 @@ class PersistentKnowledgeRepository implements KnowledgeRepository {
       vectorStore.deleteDocumentVectors(id, ownerId),
     ]);
     const cleanup = knowledgeStore.deleteByDocumentId(id, ownerId);
+    const proactiveCleanup = proactiveStore.deleteByDocumentId(id, ownerId);
     this.documents.delete(id);
     this.persistState();
-    console.info('[Knowly Storage] Document deleted with full cascade cleanup', {
+    console.info('[Echo Storage] Document deleted with full cascade cleanup', {
       documentId: id,
       ...cleanup,
+      ...proactiveCleanup,
     });
     return true;
   }

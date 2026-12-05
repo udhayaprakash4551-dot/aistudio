@@ -1,6 +1,6 @@
 export const APP_CONFIG = {
-  name: 'Knowly AI',
-  subtitle: 'Universal Document Intelligence Platform',
+  name: 'Echo',
+  subtitle: 'Universal Document & Decision Intelligence Platform',
   apiBaseUrl: '/api',
   maxFileSizeMb: 25,
   maxFileSizeBytes: 25 * 1024 * 1024,

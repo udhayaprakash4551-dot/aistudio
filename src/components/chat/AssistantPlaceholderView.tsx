@@ -253,8 +253,8 @@ export function AssistantPlaceholderView({
             </p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
               Answers are grounded strictly in the extracted content of your
-              selected files. If the documents do not contain an answer, Knowly
-              AI will state that clearly instead of guessing.
+              selected files. If the documents do not contain an answer, Echo
+              will state that clearly instead of guessing.
             </p>
           </div>
         )}
@@ -289,7 +289,7 @@ export function AssistantPlaceholderView({
                           ? 'You'
                           : isError
                             ? 'AI Request Error'
-                            : 'Knowly AI'}
+                            : 'Echo'}
                       </span>
                       {message.model && !isUser && !isError && (
                         <span className="font-mono text-[11px] text-slate-400 dark:text-slate-500">

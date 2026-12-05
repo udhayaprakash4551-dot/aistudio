@@ -1,5 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { Loader2, LogIn, ShieldCheck } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  Loader2,
+  LogIn,
+  ShieldCheck,
+} from 'lucide-react';
 import { Button } from '@/src/components/common/Button';
 import { useAppContext } from '@/src/contexts/AppContext';
 
@@ -8,16 +15,25 @@ interface AuthGateProps {
 }
 
 export function AuthGate({ children }: AuthGateProps) {
-  const { authReady, isAuthenticated, authError, signInWithGoogle } =
-    useAppContext();
+  const {
+    authReady,
+    isAuthenticated,
+    authError,
+    authErrorDetails,
+    signInWithGoogle,
+  } = useAppContext();
   const [isSigningIn, setIsSigningIn] = useState(false);
+  const [copiedHost, setCopiedHost] = useState(false);
 
   if (!authReady) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-6">
         <div className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
-          <Loader2 className="w-4 h-4 animate-spin text-blue-600" aria-hidden="true" />
-          <span>Connecting to Knowly AI...</span>
+          <Loader2
+            className="w-4 h-4 animate-spin text-blue-600"
+            aria-hidden="true"
+          />
+          <span>Connecting to Echo...</span>
         </div>
       </div>
     );
@@ -30,6 +46,17 @@ export function AuthGate({ children }: AuthGateProps) {
         await signInWithGoogle();
       } finally {
         setIsSigningIn(false);
+      }
+    };
+
+    const handleCopyHostname = async (hostname: string) => {
+      if (!hostname || !navigator.clipboard) return;
+      try {
+        await navigator.clipboard.writeText(hostname);
+        setCopiedHost(true);
+        window.setTimeout(() => setCopiedHost(false), 2000);
+      } catch {
+        // Ignore clipboard errors in restricted frames
       }
     };
 
@@ -61,9 +88,7 @@ export function AuthGate({ children }: AuthGateProps) {
                 strokeLinecap="round"
               />
             </svg>
-            <span className="font-semibold text-lg tracking-tight">
-              Knowly AI
-            </span>
+            <span className="font-bold text-lg tracking-tight">Echo</span>
           </div>
 
           <div>
@@ -79,9 +104,76 @@ export function AuthGate({ children }: AuthGateProps) {
           {authError && (
             <div
               role="alert"
-              className="rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300"
+              className="rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 p-3.5 text-xs text-red-800 dark:text-red-200 space-y-2.5"
             >
-              {authError}
+              <div className="flex items-start gap-2">
+                <AlertTriangle
+                  className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 space-y-1">
+                  <p className="font-semibold text-red-900 dark:text-red-100">
+                    {authErrorDetails?.title || 'Sign-in error'}
+                  </p>
+                  <p className="leading-relaxed">{authError}</p>
+                </div>
+              </div>
+
+              {authErrorDetails?.isUnauthorizedDomain && (
+                <div className="pt-2 border-t border-red-200/80 dark:border-red-900/50 space-y-2">
+                  {authErrorDetails.hostname && (
+                    <div className="space-y-1">
+                      <p className="font-medium text-red-900 dark:text-red-100">
+                        Current hostname to authorize:
+                      </p>
+                      <div className="flex items-center justify-between gap-2 rounded-md bg-white/80 dark:bg-slate-950/60 border border-red-200 dark:border-red-900/50 px-2.5 py-1.5">
+                        <code className="font-mono text-[11px] text-slate-900 dark:text-slate-100 break-all">
+                          {authErrorDetails.hostname}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleCopyHostname(authErrorDetails.hostname)
+                          }
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0"
+                        >
+                          {copiedHost ? (
+                            <>
+                              <Check className="w-3 h-3" />
+                              <span>Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3 h-3" />
+                              <span>Copy</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <p className="text-[11px] text-red-700 dark:text-red-300">
+                    Active Firebase project:{' '}
+                    <code className="font-mono font-semibold">
+                      {authErrorDetails.projectId}
+                    </code>{' '}
+                    · Auth domain:{' '}
+                    <code className="font-mono">
+                      {authErrorDetails.authDomain}
+                    </code>
+                  </p>
+
+                  <p className="text-[11px] text-red-700 dark:text-red-300 leading-relaxed">
+                    Add this hostname in{' '}
+                    <strong>
+                      Firebase Console → Authentication → Settings → Authorized
+                      domains → Add domain
+                    </strong>
+                    , then retry sign-in.
+                  </p>
+                </div>
+              )}
             </div>
           )}
 

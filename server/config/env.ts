@@ -23,19 +23,33 @@ function readFirebaseProjectIdFromConfig(): string {
 
 const configFirebaseProjectId = readFirebaseProjectIdFromConfig();
 const envFirebaseProjectId = process.env.FIREBASE_PROJECT_ID?.trim() || '';
+const hasCompleteClientEnvOverride = Boolean(
+  process.env.VITE_FIREBASE_API_KEY?.trim() &&
+    process.env.VITE_FIREBASE_AUTH_DOMAIN?.trim() &&
+    process.env.VITE_FIREBASE_PROJECT_ID?.trim() &&
+    process.env.VITE_FIREBASE_APP_ID?.trim()
+);
+const viteEnvProjectId = process.env.VITE_FIREBASE_PROJECT_ID?.trim() || '';
 
-// Match frontend (src/config/firebase.ts) precedence: firebase-applet-config.json is the
-// single canonical source of truth so frontend sign-in and backend verifyIdToken() always
-// target the exact same Firebase project.
-const resolvedFirebaseProjectId =
-  configFirebaseProjectId || envFirebaseProjectId;
-const firebaseProjectIdSource: 'firebase-applet-config.json' | 'FIREBASE_PROJECT_ID' | 'none' =
-  configFirebaseProjectId
+// Match frontend (src/config/firebase.ts) precedence: honor an atomic VITE_FIREBASE_*
+// override when all 4 core client vars are configured, otherwise use
+// firebase-applet-config.json as the single canonical source of truth.
+const resolvedFirebaseProjectId = hasCompleteClientEnvOverride
+  ? envFirebaseProjectId || viteEnvProjectId
+  : configFirebaseProjectId || envFirebaseProjectId;
+const firebaseProjectIdSource:
+  | 'env-override'
+  | 'firebase-applet-config.json'
+  | 'FIREBASE_PROJECT_ID'
+  | 'none' = hasCompleteClientEnvOverride
+  ? 'env-override'
+  : configFirebaseProjectId
     ? 'firebase-applet-config.json'
     : envFirebaseProjectId
       ? 'FIREBASE_PROJECT_ID'
       : 'none';
 const firebaseProjectIdConflict =
+  !hasCompleteClientEnvOverride &&
   Boolean(configFirebaseProjectId && envFirebaseProjectId) &&
   configFirebaseProjectId !== envFirebaseProjectId
     ? {

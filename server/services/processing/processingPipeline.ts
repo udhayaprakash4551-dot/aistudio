@@ -6,6 +6,7 @@ import type {
 } from '../../types/extraction.ts';
 import { knowledgeRepository } from '../documentStore.ts';
 import { knowledgeEvolutionService } from '../knowledge/knowledgeEvolutionService.ts';
+import { proactiveIntelligenceService } from '../proactive/proactiveIntelligenceService.ts';
 import { ragService } from '../rag/ragService.ts';
 import { csvExtractor } from './extractors/csvExtractor.ts';
 import { docxExtractor } from './extractors/docxExtractor.ts';
@@ -168,9 +169,32 @@ export async function processDocumentById(
       } catch (kiError) {
         const kiMessage =
           kiError instanceof Error ? kiError.message : String(kiError);
-        console.warn('[Knowly Knowledge] Background knowledge extraction deferred:', {
+        console.warn('[Echo Knowledge] Background knowledge extraction deferred:', {
           documentId,
           error: kiMessage,
+        });
+      }
+
+      // Automatically monitor newly uploaded document for changes affecting existing premises
+      try {
+        const watchResult =
+          await proactiveIntelligenceService.watchDocumentForPremiseChanges({
+            ownerId: doc.ownerId,
+            documentId: doc.id,
+            force: false,
+          });
+        if (watchResult.alertsCreated.length > 0) {
+          console.info('[Echo PremiseWatch] Raised premise change alerts', {
+            documentId,
+            alertsCreated: watchResult.alertsCreated.length,
+          });
+        }
+      } catch (watchError) {
+        const watchMessage =
+          watchError instanceof Error ? watchError.message : String(watchError);
+        console.warn('[Echo PremiseWatch] Automatic premise watch deferred:', {
+          documentId,
+          error: watchMessage,
         });
       }
     } else {

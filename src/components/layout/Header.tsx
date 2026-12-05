@@ -50,18 +50,22 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
           aria-label="Breadcrumb"
           className="flex items-center gap-2 text-sm min-w-0"
         >
-          <span className="hidden sm:inline text-slate-400 dark:text-slate-500 whitespace-nowrap">
-            Knowly AI
+          <span className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap">
+            Echo
           </span>
-          <span
-            aria-hidden="true"
-            className="hidden sm:inline text-slate-300 dark:text-slate-700"
-          >
-            /
-          </span>
-          <span className="font-medium text-slate-900 dark:text-slate-100 truncate">
-            {activeNav.breadcrumb}
-          </span>
+          {location.pathname !== '/' && (
+            <>
+              <span
+                aria-hidden="true"
+                className="text-slate-300 dark:text-slate-700"
+              >
+                /
+              </span>
+              <span className="font-medium text-slate-600 dark:text-slate-300 truncate">
+                {activeNav.breadcrumb}
+              </span>
+            </>
+          )}
           {detailTrailLabel && (
             <>
               <span

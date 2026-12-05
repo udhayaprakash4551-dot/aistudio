@@ -70,7 +70,7 @@ export function KnowledgeLineageView({
         <EmptyState
           icon={<History className="w-5 h-5" />}
           title="No knowledge lineage recorded yet"
-          description="As documents are uploaded and updated, Knowly AI tracks duplicates merged, version extensions, supersessions, contradictions, and human review decisions here."
+          description="As documents are uploaded and updated, Echo tracks duplicates merged, version extensions, supersessions, contradictions, and human review decisions here."
         />
       </div>
     );

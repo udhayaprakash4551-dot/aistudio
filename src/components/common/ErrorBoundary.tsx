@@ -80,7 +80,7 @@ export class ErrorBoundary extends Component<
               className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-colors"
             >
               <RotateCcw className="w-4 h-4" aria-hidden="true" />
-              <span>Reload Knowly AI</span>
+              <span>Reload Echo</span>
             </button>
           </div>
         </div>

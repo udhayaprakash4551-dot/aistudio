@@ -32,7 +32,7 @@ class LocalUserProfileAdapter implements UserProfileAdapter {
     return {
       id: 'local-workspace-owner',
       displayName: 'Workspace Owner',
-      email: 'local@knowly.workspace',
+      email: 'local@echo.workspace',
       role: 'owner',
       authProvider: 'local_session',
       createdAt: '2026-01-01T00:00:00.000Z',

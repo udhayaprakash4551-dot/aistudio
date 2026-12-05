@@ -12,7 +12,11 @@ import type { User as FirebaseUser } from 'firebase/auth';
 import { ApiClientError } from '@/src/services/api/httpClient';
 import { documentService } from '@/src/services/document/documentService';
 import { workspaceService } from '@/src/services/document/workspaceService';
-import { authService } from '@/src/services/firebase/authService';
+import {
+  authService,
+  formatFirebaseAuthError,
+  type AuthSignInErrorDetails,
+} from '@/src/services/firebase/authService';
 import { firestoreRepository } from '@/src/services/firebase/firestoreRepository';
 import { userProfileAdapter } from '@/src/services/storage/storageAdapter';
 import type {
@@ -39,6 +43,7 @@ interface AppContextValue {
   authReady: boolean;
   isAuthenticated: boolean;
   authError: string | null;
+  authErrorDetails: AuthSignInErrorDetails | null;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
 
@@ -178,6 +183,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authErrorDetails, setAuthErrorDetails] =
+    useState<AuthSignInErrorDetails | null>(null);
 
   const [user, setUser] = useState<User>(() =>
     userProfileAdapter.getCurrentUser()
@@ -229,13 +236,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       if (nextUser) {
         setAuthError(null);
+        setAuthErrorDetails(null);
         setUser((prev) => ({
           ...prev,
           id: nextUser.uid,
           displayName:
             nextUser.displayName ||
             nextUser.email?.split('@')[0] ||
-            'Knowly User',
+            'Echo User',
           email: nextUser.email ?? '',
           authProvider: 'firebase',
         }));
@@ -251,14 +259,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const signInWithGoogle = useCallback(async () => {
     setAuthError(null);
+    setAuthErrorDetails(null);
     try {
       await authService.signInWithGoogle();
     } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : 'Google sign-in was cancelled or failed.';
-      setAuthError(message);
+      const details = formatFirebaseAuthError(error);
+      setAuthError(details.message);
+      setAuthErrorDetails(details);
     }
   }, []);
 
@@ -343,7 +350,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         displayName:
           firebaseUser.displayName ||
           firebaseUser.email?.split('@')[0] ||
-          'Knowly User',
+          'Echo User',
         email: firebaseUser.email ?? '',
         role: 'owner',
         authProvider: 'firebase',
@@ -1161,6 +1168,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       authReady,
       isAuthenticated: Boolean(firebaseUser),
       authError,
+      authErrorDetails,
       signInWithGoogle,
       signOut,
       user,
@@ -1195,6 +1203,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       authReady,
       firebaseUser,
       authError,
+      authErrorDetails,
       signInWithGoogle,
       signOut,
       user,

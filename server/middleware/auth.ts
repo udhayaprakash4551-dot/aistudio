@@ -183,7 +183,7 @@ export async function requireAuth(
       });
       next(
         new AppError(
-          'A verified email address is required to access Knowly AI.',
+          'A verified email address is required to access Echo.',
           403,
           'EMAIL_NOT_VERIFIED'
         )

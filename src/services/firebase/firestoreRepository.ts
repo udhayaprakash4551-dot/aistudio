@@ -189,7 +189,7 @@ export const firestoreRepository = {
       const displayName = (
         firebaseUser.displayName?.trim() ||
         firebaseUser.email?.split('@')[0] ||
-        'Knowly User'
+        'Echo User'
       ).slice(0, 120);
 
       await setDoc(ref, {
