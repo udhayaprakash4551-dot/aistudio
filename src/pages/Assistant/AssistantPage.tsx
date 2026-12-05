@@ -57,18 +57,11 @@ export function AssistantPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-            AI Assistant
-          </h1>
-          <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
-            Ask grounded questions across single or multiple uploaded documents,
-            or generate structured summaries, topics, study notes, definitions,
-            and comprehension quizzes powered by Gemini.
-          </p>
-        </div>
+    <div className="w-full space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+          AI Assistant
+        </h1>
 
         <div className="flex items-center gap-2 shrink-0">
           <label

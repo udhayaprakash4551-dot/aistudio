@@ -116,19 +116,12 @@ export function KnowledgePage() {
   const reviewQueueCount = stats.pendingUnits + stats.disputedUnits;
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-            Knowledge Intelligence
-          </h1>
-          <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
-            Structured Knowledge Units with immutable version lineage, conflict
-            review, an interactive entity Knowledge Graph, and multi-hop
-            graph-steered Q&amp;A.
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+          Knowledge Intelligence
+        </h1>
 
         <div className="flex items-center gap-2 shrink-0">
           <Button
@@ -150,9 +143,9 @@ export function KnowledgePage() {
       </div>
 
       {/* Compact Metric Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 py-3">
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="rounded-xl echo-glass-card px-4 py-3.5 transition-all duration-200 hover:-translate-y-0.5">
+          <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
             Knowledge Units
           </p>
           <p className="mt-1 text-xl font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">
@@ -163,8 +156,8 @@ export function KnowledgePage() {
           </p>
         </div>
 
-        <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 py-3">
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+        <div className="rounded-xl echo-glass-card px-4 py-3.5 transition-all duration-200 hover:-translate-y-0.5">
+          <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
             Review Queue
           </p>
           <p
@@ -181,8 +174,8 @@ export function KnowledgePage() {
           </p>
         </div>
 
-        <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 py-3">
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+        <div className="rounded-xl echo-glass-card px-4 py-3.5 transition-all duration-200 hover:-translate-y-0.5">
+          <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
             Knowledge Graph
           </p>
           <p className="mt-1 text-xl font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">
@@ -193,8 +186,8 @@ export function KnowledgePage() {
           </p>
         </div>
 
-        <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 py-3">
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+        <div className="rounded-xl echo-glass-card px-4 py-3.5 transition-all duration-200 hover:-translate-y-0.5">
+          <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
             Lineage Events
           </p>
           <p className="mt-1 text-xl font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">
@@ -210,7 +203,7 @@ export function KnowledgePage() {
       <div
         role="tablist"
         aria-label="Knowledge Intelligence views"
-        className="inline-flex flex-wrap items-center p-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+        className="inline-flex flex-wrap items-center p-1 rounded-xl bg-white/80 dark:bg-slate-800/90 backdrop-blur-md border border-purple-200/60 dark:border-slate-700 shadow-2xs"
       >
         {(
           [
@@ -242,10 +235,10 @@ export function KnowledgePage() {
             role="tab"
             aria-selected={activeTab === tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 whitespace-nowrap ${
               activeTab === tab.id
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
+                ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-purple-50/50 dark:hover:bg-slate-800'
             }`}
           >
             {tab.icon}

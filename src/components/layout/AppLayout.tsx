@@ -4,7 +4,6 @@ import { ToastContainer } from '@/src/components/common/ToastContainer';
 import { CreateWorkspaceModal } from '@/src/components/workspace/CreateWorkspaceModal';
 import { Header } from './Header';
 import { MobileDrawer } from './MobileDrawer';
-import { Sidebar } from './Sidebar';
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -12,34 +11,31 @@ interface AppLayoutProps {
 
 export function AppLayout({ children }: AppLayoutProps) {
   const location = useLocation();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
-  const isDashboard = location.pathname === '/';
+  const isHomepage = location.pathname === '/';
+  const isAuroraThemePage =
+    isHomepage || location.pathname.startsWith('/knowledge');
 
   return (
-    <div className="h-screen overflow-hidden flex bg-[var(--color-canvas)] text-[var(--color-ink-primary)]">
-      <aside className="hidden lg:block w-64 shrink-0 h-screen overflow-hidden">
-        <Sidebar onOpenCreateWorkspace={() => setCreateWorkspaceOpen(true)} />
-      </aside>
-
+    <div
+      className={`min-h-screen w-full overflow-x-hidden flex flex-col text-[var(--color-ink-primary)] transition-colors duration-300 ${
+        isAuroraThemePage ? 'echo-soft-aurora-bg' : 'bg-[var(--color-canvas)]'
+      }`}
+    >
       <MobileDrawer
-        open={mobileMenuOpen}
-        onClose={() => setMobileMenuOpen(false)}
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
         onOpenCreateWorkspace={() => setCreateWorkspaceOpen(true)}
       />
 
-      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
-        <Header onOpenMobileMenu={() => setMobileMenuOpen(true)} />
-        <main
-          className={`flex-1 min-h-0 px-4 sm:px-6 lg:px-8 max-w-[1280px] w-full mx-auto ${
-            isDashboard
-              ? 'py-5 overflow-hidden flex flex-col'
-              : 'py-6 lg:py-8 overflow-y-auto'
-          }`}
-        >
+      <Header onOpenMobileMenu={() => setDrawerOpen((prev) => !prev)} />
+
+      <main className="relative flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
+        <div key={location.pathname} className="echo-page-transition w-full">
           {children}
-        </main>
-      </div>
+        </div>
+      </main>
 
       <CreateWorkspaceModal
         open={createWorkspaceOpen}

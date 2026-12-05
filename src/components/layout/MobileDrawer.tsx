@@ -1,11 +1,10 @@
 import { useEffect } from 'react';
-import { X } from 'lucide-react';
 import { Sidebar } from './Sidebar';
 
 interface MobileDrawerProps {
   open: boolean;
   onClose: () => void;
-  onOpenCreateWorkspace: () => void;
+  onOpenCreateWorkspace?: () => void;
 }
 
 export function MobileDrawer({
@@ -26,36 +25,36 @@ export function MobileDrawer({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [open, onClose]);
 
-  if (!open) {
-    return null;
-  }
-
   return (
     <div
-      className="fixed inset-0 z-50 lg:hidden flex"
+      className={`fixed inset-0 z-50 flex transition-visibility duration-250 ${
+        open ? 'pointer-events-auto' : 'pointer-events-none'
+      }`}
       role="dialog"
-      aria-modal="true"
-      aria-label="Mobile navigation"
+      aria-modal={open ? 'true' : undefined}
+      aria-hidden={!open}
+      aria-label="Sidebar navigation drawer"
     >
+      {/* Transparent dark overlay behind the drawer with outside-click closing */}
       <div
-        className="fixed inset-0 bg-slate-950/45"
         onClick={onClose}
         aria-hidden="true"
+        className={`fixed inset-0 bg-slate-950/45 backdrop-blur-[1px] transition-opacity duration-250 ease-in-out ${
+          open ? 'opacity-100' : 'opacity-0'
+        }`}
       />
-      <div className="relative w-72 max-w-[82vw] h-full z-10 shadow-xl">
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close navigation menu"
-          className="absolute top-4 right-3 z-20 p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800"
-        >
-          <X className="w-4 h-4" />
-        </button>
+
+      {/* Left-to-right sliding drawer panel without visible X button */}
+      <aside
+        className={`relative w-72 sm:w-80 max-w-[85vw] h-full z-10 shadow-2xl transform transition-transform duration-250 ease-in-out will-change-transform ${
+          open ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
         <Sidebar
           onNavigate={onClose}
           onOpenCreateWorkspace={onOpenCreateWorkspace}
         />
-      </div>
+      </aside>
     </div>
   );
 }

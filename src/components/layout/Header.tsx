@@ -1,8 +1,6 @@
-import { useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Upload } from 'lucide-react';
-import { PRIMARY_NAV_ITEMS } from '@/src/constants/navigation';
-import { useDocuments } from '@/src/hooks/useDocuments';
-import { useWorkspaces } from '@/src/hooks/useWorkspaces';
+import { Link, useLocation } from 'react-router-dom';
+import { Bell, Menu } from 'lucide-react';
+import { EchoBrand } from '@/src/components/common/EchoBrand';
 
 interface HeaderProps {
   onOpenMobileMenu: () => void;
@@ -10,85 +8,44 @@ interface HeaderProps {
 
 export function Header({ onOpenMobileMenu }: HeaderProps) {
   const location = useLocation();
-  const navigate = useNavigate();
-  const { workspaces } = useWorkspaces();
-  const { documents } = useDocuments();
-
-  const workspaceRouteMatch = location.pathname.match(/^\/workspaces\/([^/]+)$/);
-  const matchedWorkspace = workspaceRouteMatch
-    ? workspaces.find((ws) => ws.id === workspaceRouteMatch[1])
-    : null;
-
-  const documentRouteMatch = location.pathname.match(/^\/documents\/([^/]+)$/);
-  const matchedDocument = documentRouteMatch
-    ? documents.find((doc) => doc.id === documentRouteMatch[1])
-    : null;
-
-  const activeNav =
-    PRIMARY_NAV_ITEMS.find((item) =>
-      item.path === '/'
-        ? location.pathname === '/'
-        : location.pathname.startsWith(item.path)
-    ) ?? PRIMARY_NAV_ITEMS[0];
-
-  const detailTrailLabel = matchedWorkspace?.name ?? matchedDocument?.name ?? null;
+  const isHomepage = location.pathname === '/';
 
   return (
-    <header className="h-16 px-4 sm:px-6 lg:px-8 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 shrink-0">
-      <div className="flex items-center gap-3 min-w-0">
+    <header
+      className={`${
+        isHomepage
+          ? 'min-h-[82px] py-2.5 bg-white/75 dark:bg-slate-900/90 backdrop-blur-md border-b border-purple-200/50 dark:border-slate-800 shadow-[0_2px_16px_-6px_rgba(124,92,224,0.07)]'
+          : 'h-16 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border-b border-slate-200/80 dark:border-slate-800'
+      } px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 shrink-0 transition-all duration-200 ease-in-out`}
+    >
+      <div className="flex items-center gap-3.5 min-w-0">
         <button
           type="button"
           onClick={onOpenMobileMenu}
-          aria-label="Open navigation menu"
-          className="lg:hidden p-2 -ml-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-slate-100 dark:hover:bg-slate-800"
+          aria-label="Toggle navigation menu"
+          title="Toggle navigation menu"
+          className="p-2.5 -ml-2 rounded-lg text-slate-700 hover:text-slate-950 hover:bg-purple-50/70 dark:text-slate-300 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-all duration-200 ease-in-out cursor-pointer shrink-0"
         >
           <Menu className="w-5 h-5" />
         </button>
 
-        <nav
-          aria-label="Breadcrumb"
-          className="flex items-center gap-2 text-sm min-w-0"
+        <Link
+          to="/"
+          aria-label="Echo home"
+          className="inline-flex items-center shrink-0 transition-opacity duration-200 hover:opacity-90"
         >
-          <span className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap">
-            Echo
-          </span>
-          {location.pathname !== '/' && (
-            <>
-              <span
-                aria-hidden="true"
-                className="text-slate-300 dark:text-slate-700"
-              >
-                /
-              </span>
-              <span className="font-medium text-slate-600 dark:text-slate-300 truncate">
-                {activeNav.breadcrumb}
-              </span>
-            </>
-          )}
-          {detailTrailLabel && (
-            <>
-              <span
-                aria-hidden="true"
-                className="text-slate-300 dark:text-slate-700"
-              >
-                /
-              </span>
-              <span className="text-slate-600 dark:text-slate-300 truncate max-w-[260px]">
-                {detailTrailLabel}
-              </span>
-            </>
-          )}
-        </nav>
+          <EchoBrand variant={isHomepage ? 'hero' : 'standard'} />
+        </Link>
       </div>
 
       <div className="flex items-center gap-3 shrink-0">
         <button
           type="button"
-          onClick={() => navigate('/documents?focus=upload')}
-          className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          aria-label="Notifications"
+          title="Notifications"
+          className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-purple-200/60 dark:border-slate-800 bg-white/85 dark:bg-slate-800/60 text-slate-700 hover:text-slate-950 hover:bg-purple-50/60 dark:text-slate-300 dark:hover:text-slate-100 dark:hover:bg-slate-800 shadow-2xs transition-all duration-200 ease-in-out shrink-0 cursor-pointer"
         >
-          <Upload className="w-3.5 h-3.5" strokeWidth={1.75} />
-          <span>Upload files</span>
+          <Bell className="w-4 h-4" strokeWidth={1.75} />
         </button>
       </div>
     </header>

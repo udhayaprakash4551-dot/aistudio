@@ -27,16 +27,11 @@ export function SettingsPage() {
   const firebaseReady = isFirebaseConfigured();
 
   return (
-    <div className="space-y-6 max-w-3xl">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+    <div className="w-full space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
           Settings
         </h1>
-        <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
-          Manage local interface preferences and inspect platform architecture
-          boundaries. Server credentials are managed exclusively through
-          environment variables.
-        </p>
       </div>
 
       <section className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-200 dark:divide-slate-800">

@@ -26,12 +26,6 @@ export const PRIMARY_NAV_ITEMS: readonly NavRouteItem[] = [
     iconName: 'documents',
   },
   {
-    path: '/workspaces',
-    label: 'Workspaces',
-    breadcrumb: 'Workspaces',
-    iconName: 'workspace',
-  },
-  {
     path: '/knowledge',
     label: 'Knowledge',
     breadcrumb: 'Knowledge Intelligence',
@@ -56,3 +50,14 @@ export const PRIMARY_NAV_ITEMS: readonly NavRouteItem[] = [
     iconName: 'settings',
   },
 ] as const;
+
+export const ALL_ROUTE_ITEMS: readonly NavRouteItem[] = [
+  ...PRIMARY_NAV_ITEMS,
+  {
+    path: '/workspaces',
+    label: 'Workspaces',
+    breadcrumb: 'Workspaces',
+    iconName: 'workspace',
+  },
+] as const;
+

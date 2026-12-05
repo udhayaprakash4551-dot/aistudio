@@ -6,8 +6,23 @@
   html,
   body,
   #root {
-    height: 100%;
-    overflow: hidden;
+    min-height: 100%;
+    overflow-x: hidden;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   html {
@@ -24,9 +39,14 @@
     color: var(--color-ink-primary);
   }
 
-  h1, h2, h3, h4 {
+  h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
     text-wrap: balance;
+  }
+
+  .font-brand {
+    font-family: var(--font-brand);
+    font-style: normal;
   }
 
   code, pre, kbd, .font-mono {
@@ -39,10 +59,150 @@
     cursor: pointer;
   }
 
+  button {
+    transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+    transition-duration: 220ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  button:not(:disabled):active {
+    transform: scale(0.98);
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
+}
+
+@keyframes echoPageFadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.echo-page-transition {
+  animation: echoPageFadeSlideIn 240ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.echo-soft-aurora-bg {
+  background-color: #fbfaff;
+  background-image:
+    radial-gradient(ellipse 80% 55% at 16% 12%, rgba(196, 178, 255, 0.26) 0%, rgba(216, 202, 255, 0.11) 48%, rgba(255, 255, 255, 0) 78%),
+    radial-gradient(ellipse 75% 50% at 84% 18%, rgba(209, 191, 255, 0.22) 0%, rgba(226, 214, 255, 0.09) 50%, rgba(255, 255, 255, 0) 80%),
+    radial-gradient(ellipse 70% 60% at 50% 62%, rgba(221, 210, 254, 0.16) 0%, rgba(255, 255, 255, 0) 75%),
+    linear-gradient(180deg, #f9f6ff 0%, #fcfbff 46%, #ffffff 100%);
+  background-attachment: fixed;
+}
+
+.dark .echo-soft-aurora-bg {
+  background-color: var(--color-canvas);
+  background-image:
+    radial-gradient(ellipse 75% 50% at 20% 15%, rgba(155, 122, 255, 0.10) 0%, transparent 72%),
+    radial-gradient(ellipse 70% 45% at 80% 20%, rgba(139, 92, 246, 0.07) 0%, transparent 72%);
+}
+
+.echo-glass-card {
+  background-color: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(214, 203, 245, 0.65);
+  box-shadow:
+    0 10px 30px -12px rgba(124, 92, 224, 0.09),
+    0 2px 8px -2px rgba(15, 23, 42, 0.03),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
+}
+
+.dark .echo-glass-card {
+  background-color: rgba(15, 23, 42, 0.92);
+  border-color: rgba(30, 41, 59, 0.9);
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.45);
+}
+
+@keyframes echoFloatPrimary {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) rotateX(14deg) rotateY(-16deg) rotateZ(-2deg);
+  }
+  50% {
+    transform: translate3d(0, -12px, 0) rotateX(16deg) rotateY(-13deg) rotateZ(0deg);
+  }
+}
+
+@keyframes echoFloatSecondary {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) rotateX(12deg) rotateY(18deg) rotateZ(3deg);
+  }
+  50% {
+    transform: translate3d(0, 10px, 0) rotateX(10deg) rotateY(15deg) rotateZ(1deg);
+  }
+}
+
+@keyframes echoFloatTertiary {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) rotateX(-8deg) rotateY(-12deg) rotateZ(-4deg);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0) rotateX(-6deg) rotateY(-15deg) rotateZ(-2deg);
+  }
+}
+
+@keyframes echoRingPulse {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.03) rotate(6deg);
+  }
+}
+
+@keyframes echoCoreFloat {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-9px) scale(1.015);
+  }
+}
+
+.echo-3d-sheet-1 {
+  animation: echoFloatPrimary 6.5s ease-in-out infinite;
+}
+
+.echo-3d-sheet-2 {
+  animation: echoFloatSecondary 7.2s ease-in-out infinite;
+}
+
+.echo-3d-sheet-3 {
+  animation: echoFloatTertiary 5.8s ease-in-out infinite;
+}
+
+.echo-3d-ring {
+  animation: echoRingPulse 8s ease-in-out infinite;
+}
+
+.echo-3d-core {
+  animation: echoCoreFloat 5.5s ease-in-out infinite;
+}
+
+@keyframes echoTriDotBounce {
+  0%, 80%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  40% {
+    transform: translate3d(0, -12px, 0) scale(1.06);
+  }
+}
+
+.echo-bouncing-dot {
+  animation: echoTriDotBounce 1.15s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform;
 }
 
 .tabular-nums {

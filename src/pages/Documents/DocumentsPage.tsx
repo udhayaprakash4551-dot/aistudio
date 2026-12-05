@@ -16,16 +16,11 @@ export function DocumentsPage() {
   }, [searchParams]);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+    <div className="w-full space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
           Documents library
         </h1>
-        <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
-          Stage, validate, upload, extract, and preview multi-format files across
-          all workspaces. Click any document to inspect its original file or
-          structured content blocks.
-        </p>
       </div>
 
       <div ref={uploaderAnchorRef}>

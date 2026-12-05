@@ -131,18 +131,11 @@ export function ProactivePage() {
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-            Proactive &amp; Decision Intelligence
-          </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 max-w-3xl">
-            Recover forgotten archive insights, catch repeated or previously
-            rejected proposals, monitor decision assumptions for breaking changes,
-            and export citation-backed executive decision briefs.
-          </p>
-        </div>
+    <div className="w-full space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+          Proactive &amp; Decision Intelligence
+        </h1>
 
         <Button
           variant="secondary"
