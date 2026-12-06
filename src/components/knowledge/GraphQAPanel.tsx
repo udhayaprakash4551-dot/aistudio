@@ -400,7 +400,7 @@ export function GraphQAPanel({
                               {ku.title}
                             </span>
                             <span className="font-mono text-[10px] text-slate-400 shrink-0">
-                              v{ku.version} · {ku.status}
+                              {ku.status}
                             </span>
                           </div>
                         </button>

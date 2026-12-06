@@ -24,7 +24,6 @@ import { formatDateTime } from '@/src/utils/formatters';
 import { StructuredAIOutput } from './StructuredAIOutput';
 
 interface AssistantPlaceholderViewProps {
-  workspaceName: string;
   session: ChatSession | null;
   aiStatus: AIServiceStatus | null;
   statusLoading: boolean;
@@ -101,7 +100,6 @@ function renderOperationIcon(operation: AICapabilityOperation) {
 }
 
 export function AssistantPlaceholderView({
-  workspaceName,
   session,
   aiStatus,
   statusLoading,
@@ -115,13 +113,32 @@ export function AssistantPlaceholderView({
   const [summaryLength, setSummaryLength] =
     useState<SummaryLengthOption>('standard');
   const [notesFormat, setNotesFormat] = useState<NotesFormatOption>('outline');
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const messagesContainerRef = useRef<HTMLDivElement | null>(null);
+  const previousSessionIdRef = useRef<string | null>(session?.id ?? null);
+  const previousMessageCountRef = useRef<number>(session?.messages.length ?? 0);
 
   const selectedCount = session?.documentIds.length ?? 0;
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [session?.messages.length, isSubmitting]);
+    const currentSessionId = session?.id ?? null;
+    const currentMessageCount = session?.messages.length ?? 0;
+
+    const isSameSession = previousSessionIdRef.current === currentSessionId;
+    const hasNewMessageAppended =
+      isSameSession &&
+      currentMessageCount > 0 &&
+      (currentMessageCount > previousMessageCountRef.current || isSubmitting);
+
+    previousSessionIdRef.current = currentSessionId;
+    previousMessageCountRef.current = currentMessageCount;
+
+    if (hasNewMessageAppended && messagesContainerRef.current) {
+      messagesContainerRef.current.scrollTo({
+        top: messagesContainerRef.current.scrollHeight,
+        behavior: 'smooth',
+      });
+    }
+  }, [session?.id, session?.messages.length, isSubmitting]);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -141,10 +158,6 @@ export function AssistantPlaceholderView({
             {session?.title ?? 'AI Assistant'}
           </h2>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            Workspace: {workspaceName}
-            <span aria-hidden="true" className="mx-1.5">
-              ·
-            </span>
             {session
               ? `${selectedCount} source${selectedCount === 1 ? '' : 's'} selected`
               : 'No session'}
@@ -178,7 +191,10 @@ export function AssistantPlaceholderView({
         </div>
       </div>
 
-      <div className="flex-1 p-5 sm:p-6 overflow-y-auto space-y-5 max-h-[680px]">
+      <div
+        ref={messagesContainerRef}
+        className="flex-1 p-5 sm:p-6 overflow-y-auto space-y-5 max-h-[680px]"
+      >
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 px-4 py-2.5 text-xs">
           <div className="flex flex-wrap items-center gap-3">
             <label className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
@@ -329,7 +345,6 @@ export function AssistantPlaceholderView({
           </div>
         )}
 
-        <div ref={messagesEndRef} />
       </div>
 
       <form

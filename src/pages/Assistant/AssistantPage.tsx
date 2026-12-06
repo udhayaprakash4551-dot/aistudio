@@ -10,11 +10,9 @@ import { useWorkspaces } from '@/src/hooks/useWorkspaces';
 export function AssistantPage() {
   const navigate = useNavigate();
   const {
-    workspaces,
     activeWorkspaceId,
     activeWorkspace,
     workspaceDocuments,
-    setActiveWorkspaceId,
   } = useWorkspaces();
 
   const {
@@ -41,14 +39,14 @@ export function AssistantPage() {
         <EmptyState
           icon={<FolderPlus className="w-5 h-5" />}
           title="Select or create a workspace first"
-          description="AI Assistant sessions are scoped to a workspace so you can select which uploaded documents ground answers and analysis."
+          description="AI Assistant sessions are scoped to your documents so you can select which uploaded files ground answers and analysis."
           action={
             <Button
               variant="primary"
               size="sm"
-              onClick={() => navigate('/workspaces')}
+              onClick={() => navigate('/documents')}
             >
-              Go to workspaces
+              Go to documents
             </Button>
           }
         />
@@ -58,31 +56,10 @@ export function AssistantPage() {
 
   return (
     <div className="w-full space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-4">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
           AI Assistant
         </h1>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <label
-            htmlFor="assistant-workspace-select"
-            className="text-xs font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap"
-          >
-            Workspace
-          </label>
-          <select
-            id="assistant-workspace-select"
-            value={activeWorkspace.id}
-            onChange={(event) => setActiveWorkspaceId(event.target.value)}
-            className="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-medium text-slate-700 dark:text-slate-200"
-          >
-            {workspaces.map((ws) => (
-              <option key={ws.id} value={ws.id}>
-                {ws.name} ({ws.documentCount})
-              </option>
-            ))}
-          </select>
-        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -102,7 +79,6 @@ export function AssistantPage() {
 
         <div className="lg:col-span-8">
           <AssistantPlaceholderView
-            workspaceName={activeWorkspace.name}
             session={activeSession}
             aiStatus={aiStatus}
             statusLoading={statusLoading}

@@ -57,7 +57,7 @@ function getDocumentFileMeta(doc: KnowledgeDocument): {
       return {
         badge: 'PDF',
         badgeClass:
-          'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 border-red-200/80 dark:border-red-900/50',
+          'text-rose-700 dark:text-rose-300 bg-rose-500/15 border-rose-400/35',
         Icon: FileText,
       };
     case 'docx':
@@ -65,7 +65,7 @@ function getDocumentFileMeta(doc: KnowledgeDocument): {
       return {
         badge: 'DOCX',
         badgeClass:
-          'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 border-blue-200/80 dark:border-blue-900/50',
+          'text-[#4B2E83] dark:text-[#087CF0] bg-[#9671F6]/20 dark:bg-[#087CF0]/15 border-[#9671F6]/45 dark:border-[#087CF0]/35',
         Icon: FileText,
       };
     case 'xlsx':
@@ -73,14 +73,14 @@ function getDocumentFileMeta(doc: KnowledgeDocument): {
       return {
         badge: 'XLSX',
         badgeClass:
-          'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200/80 dark:border-emerald-900/50',
+          'text-emerald-700 dark:text-[#00C99A] bg-emerald-500/15 dark:bg-[#00C99A]/15 border-emerald-500/35 dark:border-[#00C99A]/35',
         Icon: FileSpreadsheet,
       };
     case 'csv':
       return {
         badge: 'CSV',
         badgeClass:
-          'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200/80 dark:border-emerald-900/50',
+          'text-emerald-700 dark:text-[#00C99A] bg-emerald-500/15 dark:bg-[#00C99A]/15 border-emerald-500/35 dark:border-[#00C99A]/35',
         Icon: FileSpreadsheet,
       };
     case 'pptx':
@@ -88,7 +88,7 @@ function getDocumentFileMeta(doc: KnowledgeDocument): {
       return {
         badge: 'PPTX',
         badgeClass:
-          'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border-amber-200/80 dark:border-amber-900/50',
+          'text-amber-700 dark:text-[#F5C477] bg-amber-500/15 dark:bg-[#F5C477]/15 border-amber-500/35 dark:border-[#F5C477]/35',
         Icon: Presentation,
       };
     case 'txt':
@@ -96,7 +96,7 @@ function getDocumentFileMeta(doc: KnowledgeDocument): {
       return {
         badge: 'TXT',
         badgeClass:
-          'text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700',
+          'text-[#4B2E83] dark:text-[#A5ACCC] bg-[#9671F6]/18 dark:bg-[#4936D9]/20 border-[#9671F6]/40 dark:border-[#923CFF]/30',
         Icon: FileCode2,
       };
     case 'png':
@@ -106,14 +106,14 @@ function getDocumentFileMeta(doc: KnowledgeDocument): {
       return {
         badge: ext.toUpperCase(),
         badgeClass:
-          'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/40 border-purple-200/80 dark:border-purple-900/50',
+          'text-[#4B2E83] dark:text-[#E89BFF] bg-[#9671F6]/22 dark:bg-[#923CFF]/20 border-[#9671F6]/45 dark:border-[#923CFF]/35',
         Icon: FileImage,
       };
     default:
       return {
         badge: (ext || 'FILE').toUpperCase().slice(0, 4),
         badgeClass:
-          'text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700',
+          'text-[#4B2E83] dark:text-[#A5ACCC] bg-[#9671F6]/18 dark:bg-[#4936D9]/20 border-[#9671F6]/40 dark:border-[#923CFF]/30',
         Icon: FileText,
       };
   }
@@ -141,7 +141,6 @@ export function Sidebar({ onNavigate }: SidebarProps) {
   const { user, signOut } = useAppContext();
   const { documents } = useDocuments();
 
-  // Build deduplicated, most-recent-first document history with duplicate filename detection
   const historyEntries = useMemo(() => {
     const seenIds = new Set<string>();
     const uniqueDocs: KnowledgeDocument[] = [];
@@ -205,9 +204,9 @@ export function Sidebar({ onNavigate }: SidebarProps) {
   };
 
   return (
-    <div className="flex flex-col h-full bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 select-none">
+    <div className="relative flex flex-col h-full border-r border-[#9671F6]/35 dark:border-[#923CFF]/28 select-none overflow-hidden text-[#4B2E83] dark:text-[#F3F4FF] bg-gradient-to-b from-[#F5F2FF] via-[#EDE6FF]/95 to-[#F5F2FF] dark:from-[#0B1030] dark:via-[#070A20] dark:to-[#050716]">
       {/* Top of expanded sidebar: normal text "Echo" WITHOUT logo */}
-      <div className="h-14 px-5 flex items-center border-b border-slate-200/80 dark:border-slate-800 shrink-0">
+      <div className="h-14 px-5 flex items-center justify-between border-b border-[#9671F6]/30 dark:border-[#923CFF]/22 shrink-0">
         <NavLink
           to="/"
           onClick={onNavigate}
@@ -219,7 +218,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
 
       <nav
         aria-label="Primary navigation"
-        className="px-3 py-3.5 space-y-1 shrink-0"
+        className="px-3 py-3.5 space-y-1.5 shrink-0"
       >
         {PRIMARY_NAV_ITEMS.map((item) => (
           <NavLink
@@ -228,10 +227,10 @@ export function Sidebar({ onNavigate }: SidebarProps) {
             end={item.path === '/'}
             onClick={onNavigate}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ease-in-out whitespace-nowrap ${
+              `relative flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ease-in-out whitespace-nowrap ${
                 isActive
-                  ? 'bg-slate-900 text-white shadow-xs dark:bg-slate-100 dark:text-slate-900'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 hover:translate-x-0.5 dark:text-slate-300 dark:hover:text-slate-100 dark:hover:bg-slate-800/70'
+                  ? 'echo-btn-primary text-white dark:text-[#F3F4FF]'
+                  : 'text-[#4B2E83]/85 dark:text-[#A5ACCC] hover:text-[#4B2E83] dark:hover:text-[#F3F4FF] hover:bg-[#9671F6]/18 dark:hover:bg-[#4936D9]/22 hover:translate-x-0.5 border border-transparent hover:border-[#9671F6]/35 dark:hover:border-[#923CFF]/25'
               }`
             }
           >
@@ -241,9 +240,9 @@ export function Sidebar({ onNavigate }: SidebarProps) {
         ))}
       </nav>
 
-      <div className="mt-1 px-3 pt-4 border-t border-slate-200 dark:border-slate-800 flex-1 min-h-0 flex flex-col">
+      <div className="mt-1 px-3 pt-4 border-t border-[#9671F6]/28 dark:border-[#923CFF]/20 flex-1 min-h-0 flex flex-col">
         <div className="flex items-center justify-between px-3 mb-2 shrink-0">
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#6E589E] dark:text-[#A5ACCC]">
             History
           </span>
           <button
@@ -251,7 +250,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
             onClick={handleOpenUploadFlow}
             aria-label="Upload new document"
             title="Upload new document"
-            className="p-1 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-all duration-200 ease-in-out cursor-pointer"
+            className="p-1 rounded-lg text-[#4B2E83] dark:text-[#A5ACCC] hover:text-[#4B2E83] dark:hover:text-[#F3F4FF] hover:bg-[#9671F6]/20 dark:hover:bg-[#4936D9]/25 transition-all duration-200 ease-in-out cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
           </button>
@@ -273,29 +272,29 @@ export function Sidebar({ onNavigate }: SidebarProps) {
                   title={
                     distinguisher ? `${title} (${distinguisher})` : title
                   }
-                  className={`group w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-xs transition-all duration-200 ease-in-out cursor-pointer ${
+                  className={`group w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-xs transition-all duration-200 ease-in-out cursor-pointer ${
                     isSelected
-                      ? 'bg-slate-100 text-slate-900 font-medium dark:bg-slate-800 dark:text-slate-100'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800/50'
+                      ? 'bg-[#9671F6]/25 dark:bg-[#4936D9]/35 border border-[#4B2E83]/40 dark:border-[#923CFF]/40 text-[#4B2E83] dark:text-[#F3F4FF] font-semibold shadow-[0_4px_14px_-4px_rgba(75,46,131,0.22)] dark:shadow-[0_0_16px_-4px_rgba(146,60,255,0.4)]'
+                      : 'text-[#4B2E83]/85 dark:text-[#A5ACCC] hover:text-[#4B2E83] dark:hover:text-[#F3F4FF] hover:bg-[#9671F6]/16 dark:hover:bg-[#4936D9]/18 border border-transparent'
                   }`}
                 >
                   <span
-                    className={`inline-flex items-center justify-center w-6 h-6 rounded-md border text-[10px] font-mono font-semibold shrink-0 ${meta.badgeClass}`}
+                    className={`inline-flex items-center justify-center w-6 h-6 rounded-lg border text-[10px] font-mono font-semibold shrink-0 ${meta.badgeClass}`}
                   >
                     <FileIcon className="w-3.5 h-3.5" aria-hidden="true" />
                   </span>
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1.5">
-                      <span className="truncate text-[13px] leading-snug">
+                      <span className="truncate text-[13px] leading-snug text-[#4B2E83] dark:text-[#F3F4FF]">
                         {title}
                       </span>
-                      <span className="text-[10px] font-mono uppercase tracking-tight text-slate-400 dark:text-slate-500 shrink-0">
+                      <span className="text-[10px] font-mono uppercase tracking-tight text-[#6E589E] dark:text-[#A5ACCC] shrink-0">
                         {meta.badge}
                       </span>
                     </div>
                     {distinguisher && (
-                      <p className="text-[10px] text-slate-400 dark:text-slate-500 truncate mt-0.5 font-mono">
+                      <p className="text-[10px] text-[#6E589E] dark:text-[#A5ACCC] truncate mt-0.5 font-mono">
                         {distinguisher}
                       </p>
                     )}
@@ -305,19 +304,19 @@ export function Sidebar({ onNavigate }: SidebarProps) {
             );
           })}
           {historyEntries.length === 0 && (
-            <li className="px-3 py-3 text-xs text-slate-500 dark:text-slate-400">
+            <li className="px-3 py-3 text-xs text-[#6E589E] dark:text-[#A5ACCC]">
               No uploaded documents yet. Click + to upload a file.
             </li>
           )}
         </ul>
       </div>
 
-      <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+      <div className="px-4 py-3.5 border-t border-[#9671F6]/30 dark:border-[#923CFF]/22 bg-white/65 dark:bg-[#050716]/60 flex items-center justify-between gap-2 shrink-0">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-slate-800 dark:text-slate-200 truncate">
+          <p className="text-xs font-medium text-[#4B2E83] dark:text-[#F3F4FF] truncate">
             {user.displayName}
           </p>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+          <p className="text-[11px] text-[#6E589E] dark:text-[#A5ACCC] truncate">
             {user.email}
           </p>
         </div>
@@ -326,7 +325,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
           onClick={() => void signOut()}
           title="Sign out"
           aria-label="Sign out"
-          className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-all duration-200 ease-in-out shrink-0 cursor-pointer"
+          className="p-1.5 rounded-lg text-[#4B2E83] dark:text-[#A5ACCC] hover:text-[#4B2E83] dark:hover:text-[#F3F4FF] hover:bg-[#9671F6]/20 dark:hover:bg-[#4936D9]/25 transition-all duration-200 ease-in-out shrink-0 cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
         </button>

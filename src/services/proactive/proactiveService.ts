@@ -4,10 +4,6 @@ import type {
   DejaVuMatch,
   DejaVuReviewState,
   ForgottenEchoItem,
-  PremiseAlert,
-  PremiseAlertStatus,
-  PremiseRecord,
-  PremiseStatus,
   ProactiveOverviewResponse,
   ProactiveOverviewStats,
 } from '@/src/types/proactive';
@@ -95,74 +91,7 @@ export const proactiveService = {
     });
   },
 
-  // 3. Premise Verification
-  async extractPremises(params?: {
-    documentIds?: string[];
-    force?: boolean;
-  }): Promise<{
-    premises: PremiseRecord[];
-    newlyScannedDocs: number;
-    skippedCachedDocs: number;
-    model: string | null;
-    stats: ProactiveOverviewStats;
-  }> {
-    return apiRequest('/proactive/premises/extract', {
-      method: 'POST',
-      body: JSON.stringify(params ?? {}),
-    });
-  },
-
-  async updatePremiseStatus(
-    premiseId: string,
-    status: PremiseStatus,
-    explanation?: string
-  ): Promise<{ premise: PremiseRecord; stats: ProactiveOverviewStats }> {
-    return apiRequest(`/proactive/premises/${encodeURIComponent(premiseId)}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status, explanation }),
-    });
-  },
-
-  // 4. Premise Watch Alerts
-  async scanPremiseWatch(params?: {
-    documentId?: string;
-    force?: boolean;
-  }): Promise<{
-    alertsCreated: PremiseAlert[];
-    scannedDocuments: number;
-    allAlerts: PremiseAlert[];
-    premises: PremiseRecord[];
-    stats: ProactiveOverviewStats;
-  }> {
-    return apiRequest('/proactive/watch/scan', {
-      method: 'POST',
-      body: JSON.stringify(params ?? {}),
-    });
-  },
-
-  async updateAlertStatus(
-    alertId: string,
-    status: PremiseAlertStatus,
-    options?: {
-      resolutionNote?: string;
-      applySuggestedPremiseStatus?: boolean;
-    }
-  ): Promise<{
-    alert: PremiseAlert;
-    updatedPremise: PremiseRecord | null;
-    stats: ProactiveOverviewStats;
-  }> {
-    return apiRequest(`/proactive/alerts/${encodeURIComponent(alertId)}`, {
-      method: 'PATCH',
-      body: JSON.stringify({
-        status,
-        resolutionNote: options?.resolutionNote,
-        applySuggestedPremiseStatus: options?.applySuggestedPremiseStatus,
-      }),
-    });
-  },
-
-  // 5. Decision Briefs & Export
+  // 3. Decision Briefs & Export
   async generateBrief(params: {
     topic: string;
     documentIds?: string[];

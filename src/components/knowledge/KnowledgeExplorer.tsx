@@ -1,11 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
-  AlertTriangle,
   CheckCircle2,
-  Clock,
   FileText,
   GitBranch,
-  History,
   Loader2,
   Search,
   ShieldAlert,
@@ -20,7 +17,6 @@ import type {
   KnowledgeUnit,
   KnowledgeUnitDetailResponse,
 } from '@/src/types';
-import { formatDateTime } from '@/src/utils/formatters';
 
 interface KnowledgeExplorerProps {
   units: KnowledgeUnit[];
@@ -306,7 +302,7 @@ export function KnowledgeExplorer({
                     <div className="shrink-0 text-right space-y-1">
                       <StatusDotLabel status={unit.status} />
                       <div className="text-[11px] font-mono tabular-nums text-slate-400 dark:text-slate-500">
-                        v{unit.version} · {Math.round(unit.validity.confidence * 100)}%
+                        {Math.round(unit.validity.confidence * 100)}%
                       </div>
                     </div>
                   </div>
@@ -320,15 +316,6 @@ export function KnowledgeExplorer({
                       <FileText className="w-3 h-3 shrink-0" aria-hidden="true" />
                       {unit.sourceDocumentName} ({unit.sourceReference})
                     </span>
-                    {unit.versionHistory.length > 0 && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-mono tabular-nums">
-                          <History className="w-3 h-3" aria-hidden="true" />
-                          {unit.versionHistory.length} prior version(s)
-                        </span>
-                      </>
-                    )}
                     {unit.provenance.length > 1 && (
                       <>
                         <span aria-hidden="true">·</span>
@@ -345,7 +332,7 @@ export function KnowledgeExplorer({
         </div>
       </div>
 
-      {/* Right column: Knowledge Unit Inspector, Version History, Lineage & Human Review */}
+      {/* Right column: Knowledge Unit Inspector & Human Review */}
       <div className="lg:col-span-5">
         <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sticky top-6">
           {!selectedUnitId ? (
@@ -358,8 +345,8 @@ export function KnowledgeExplorer({
                 Select a knowledge unit
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
-                Inspect full provenance, version history, lineage transitions,
-                connected graph entities, and review pending or disputed updates.
+                Inspect full provenance, connected graph entities, and review
+                pending or disputed updates.
               </p>
             </div>
           ) : detailLoading ? (
@@ -378,7 +365,7 @@ export function KnowledgeExplorer({
                 <div className="flex items-center justify-between gap-2">
                   <StatusDotLabel status={detail.unit.status} />
                   <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                    {detail.unit.id} · v{detail.unit.version}
+                    {detail.unit.id}
                   </span>
                 </div>
                 <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 leading-snug">
@@ -502,11 +489,11 @@ export function KnowledgeExplorer({
                 </div>
               )}
 
-              {/* Related / Conflicting / Superseded Counterparts */}
+              {/* Related Knowledge Units */}
               {detail.relatedUnits.length > 0 && (
                 <div className="space-y-1.5 pt-3 border-t border-slate-100 dark:border-slate-800">
                   <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Related Lineage Units ({detail.relatedUnits.length})
+                    Related Knowledge Units ({detail.relatedUnits.length})
                   </h3>
                   <ul className="space-y-1.5">
                     {detail.relatedUnits.map((rel) => (
@@ -523,82 +510,12 @@ export function KnowledgeExplorer({
                             <StatusDotLabel status={rel.status} />
                           </div>
                           <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                            v{rel.version} · {rel.sourceDocumentName} ({rel.sourceReference})
+                            {rel.sourceDocumentName} ({rel.sourceReference})
                           </p>
                         </button>
                       </li>
                     ))}
                   </ul>
-                </div>
-              )}
-
-              {/* Preserved Version History */}
-              {detail.unit.versionHistory.length > 0 && (
-                <div className="space-y-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Preserved Version History ({detail.unit.versionHistory.length})
-                  </h3>
-                  <div className="space-y-2">
-                    {detail.unit.versionHistory.map((snap, idx) => (
-                      <div
-                        key={idx}
-                        className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 p-3 space-y-1 text-xs"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
-                            v{snap.version} ({snap.status})
-                          </span>
-                          <span className="text-[11px] text-slate-400 tabular-nums">
-                            {formatDateTime(snap.capturedAt)}
-                          </span>
-                        </div>
-                        <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
-                          {snap.content}
-                        </p>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                          {snap.sourceDocumentName} ({snap.sourceReference}) — {snap.changeReason}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Lineage Log for this unit */}
-              {detail.lineage.length > 0 && (
-                <div className="space-y-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Lineage Events ({detail.lineage.length})
-                  </h3>
-                  <ol className="space-y-2">
-                    {detail.lineage.slice(0, 8).map((evt) => (
-                      <li
-                        key={evt.id}
-                        className="text-xs flex items-start gap-2 text-slate-600 dark:text-slate-300"
-                      >
-                        {evt.changeType === 'CONTRADICTED' ? (
-                          <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0 mt-0.5" />
-                        ) : evt.changeType === 'PENDING_REVIEW' ? (
-                          <Clock className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
-                        ) : (
-                          <GitBranch className="w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5" />
-                        )}
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-200">
-                              {evt.changeType}
-                            </span>
-                            <span className="text-[11px] text-slate-400 tabular-nums">
-                              {formatDateTime(evt.timestamp)}
-                            </span>
-                          </div>
-                          <p className="mt-0.5 text-slate-600 dark:text-slate-400 leading-relaxed">
-                            {evt.reason}
-                          </p>
-                        </div>
-                      </li>
-                    ))}
-                  </ol>
                 </div>
               )}
             </div>

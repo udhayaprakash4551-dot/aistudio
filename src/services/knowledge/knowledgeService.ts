@@ -110,24 +110,6 @@ export const knowledgeService = {
     };
   },
 
-  async getLineage(params?: {
-    knowledgeUnitId?: string;
-    documentId?: string;
-    limit?: number;
-  }): Promise<{ events: LineageEvent[] }> {
-    const query = new URLSearchParams();
-    if (params?.knowledgeUnitId) query.set('knowledgeUnitId', params.knowledgeUnitId);
-    if (params?.documentId) query.set('documentId', params.documentId);
-    if (params?.limit) query.set('limit', String(params.limit));
-    const qs = query.toString();
-    const data = await apiRequest<{ events?: LineageEvent[] }>(
-      `/knowledge/lineage${qs ? `?${qs}` : ''}`
-    );
-    return {
-      events: Array.isArray(data?.events) ? data.events : [],
-    };
-  },
-
   async extractForDocument(
     documentId: string,
     force = false

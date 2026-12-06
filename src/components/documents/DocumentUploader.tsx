@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
-  Eye,
+  ArrowRight,
   FileUp,
   RotateCcw,
   Trash2,
@@ -11,13 +11,8 @@ import {
 } from 'lucide-react';
 import { Button } from '@/src/components/common/Button';
 import { StatusIndicator } from '@/src/components/common/StatusIndicator';
-import { APP_CONFIG } from '@/src/config/app';
-import {
-  FILE_INPUT_ACCEPT_STRING,
-  SUPPORTED_FORMAT_SUMMARY,
-} from '@/src/constants/fileTypes';
+import { FILE_INPUT_ACCEPT_STRING } from '@/src/constants/fileTypes';
 import { useDocuments } from '@/src/hooks/useDocuments';
-import { useWorkspaces } from '@/src/hooks/useWorkspaces';
 import { formatFileSize } from '@/src/utils/fileValidation';
 
 interface DocumentUploaderProps {
@@ -27,11 +22,9 @@ interface DocumentUploaderProps {
 
 export function DocumentUploader({
   defaultWorkspaceId = null,
-  lockWorkspace = false,
 }: DocumentUploaderProps) {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const { workspaces } = useWorkspaces();
   const {
     uploadQueue,
     stageFiles,
@@ -42,25 +35,9 @@ export function DocumentUploader({
     clearCompletedQueue,
   } = useDocuments();
 
-  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string>(
-    defaultWorkspaceId ?? ''
-  );
-  const [selectedCollectionId, setSelectedCollectionId] = useState<string>('');
   const [isDragging, setIsDragging] = useState(false);
 
-  useEffect(() => {
-    if (defaultWorkspaceId && (!selectedWorkspaceId || lockWorkspace)) {
-      setSelectedWorkspaceId(defaultWorkspaceId);
-    }
-  }, [defaultWorkspaceId, lockWorkspace, selectedWorkspaceId]);
-
-  const effectiveWorkspaceId = lockWorkspace
-    ? defaultWorkspaceId
-    : selectedWorkspaceId || null;
-
-  const targetWorkspace = workspaces.find(
-    (ws) => ws.id === effectiveWorkspaceId
-  );
+  const effectiveWorkspaceId = defaultWorkspaceId || null;
 
   const selectedCount = uploadQueue.filter(
     (item) => item.status === 'selected'
@@ -68,17 +45,19 @@ export function DocumentUploader({
   const activeCount = uploadQueue.filter(
     (item) => item.status === 'uploading' || item.status === 'processing'
   ).length;
-  const completedCount = uploadQueue.filter(
+  const completedItems = uploadQueue.filter(
     (item) => item.status === 'processed' || item.status === 'uploaded'
-  ).length;
+  );
+  const completedCount = completedItems.length;
+  const isReadyToProceed =
+    completedCount > 0 && selectedCount === 0 && activeCount === 0;
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     if (event.target.files && event.target.files.length > 0) {
-      stageFiles(
-        event.target.files,
-        effectiveWorkspaceId,
-        selectedCollectionId || null
-      );
+      if (completedCount > 0) {
+        clearCompletedQueue();
+      }
+      stageFiles(event.target.files, effectiveWorkspaceId, null);
       event.target.value = '';
     }
   };
@@ -87,11 +66,10 @@ export function DocumentUploader({
     event.preventDefault();
     setIsDragging(false);
     if (event.dataTransfer.files && event.dataTransfer.files.length > 0) {
-      stageFiles(
-        event.dataTransfer.files,
-        effectiveWorkspaceId,
-        selectedCollectionId || null
-      );
+      if (completedCount > 0) {
+        clearCompletedQueue();
+      }
+      stageFiles(event.dataTransfer.files, effectiveWorkspaceId, null);
     }
   };
 
@@ -107,68 +85,45 @@ export function DocumentUploader({
     setIsDragging(false);
   };
 
+  const handlePrimaryUploadAction = () => {
+    if (selectedCount > 0) {
+      void uploadAllSelected();
+      return;
+    }
+    if (isReadyToProceed) {
+      const targetDocId = completedItems[0]?.uploadedDocumentId;
+      clearCompletedQueue();
+      if (targetDocId) {
+        navigate(`/documents/${targetDocId}`);
+      }
+      return;
+    }
+    fileInputRef.current?.click();
+  };
+
   return (
     <section
       aria-label="Document upload"
-      className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6"
+      className="rounded-xl echo-glass-card p-5 sm:p-6"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-        <div>
-          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-            Upload and process documents
-          </h2>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Select or drop multiple files to validate, check for duplicates,
-            upload, and automatically extract structured text, tables, and OCR.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          {!lockWorkspace && (
-            <select
-              aria-label="Destination workspace"
-              value={selectedWorkspaceId}
-              onChange={(event) => {
-                setSelectedWorkspaceId(event.target.value);
-                setSelectedCollectionId('');
-              }}
-              className="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-medium text-slate-700 dark:text-slate-200"
-            >
-              <option value="">Unassigned library</option>
-              {workspaces.map((ws) => (
-                <option key={ws.id} value={ws.id}>
-                  Workspace: {ws.name}
-                </option>
-              ))}
-            </select>
-          )}
-
-          {targetWorkspace && targetWorkspace.collections.length > 0 && (
-            <select
-              aria-label="Destination collection"
-              value={selectedCollectionId}
-              onChange={(event) => setSelectedCollectionId(event.target.value)}
-              className="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-medium text-slate-700 dark:text-slate-200"
-            >
-              <option value="">No collection</option>
-              {targetWorkspace.collections.map((col) => (
-                <option key={col.id} value={col.id}>
-                  Collection: {col.name}
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
+      <div className="mb-5">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+          Upload and process documents
+        </h2>
+        <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
+          Select or drop multiple files to validate, check for duplicates,
+          upload, and automatically extract structured text, tables, and OCR.
+        </p>
       </div>
 
       <div
         onDrop={handleDrop}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
-        className={`rounded-lg border-2 border-dashed transition-colors duration-150 px-6 py-8 text-center ${
+        className={`rounded-xl border-2 border-dashed transition-all duration-200 px-6 py-8 text-center ${
           isDragging
-            ? 'border-blue-500 bg-blue-50/60 dark:bg-blue-950/30'
-            : 'border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/40'
+            ? 'border-[#4B2E83] dark:border-[#087CF0] bg-[#F5F2FF] dark:bg-[#0B1030]/85 shadow-[0_0_24px_rgba(150,113,246,0.28)] dark:shadow-[0_0_24px_rgba(8,124,240,0.28)]'
+            : 'border-[#9671F6]/45 dark:border-[#923CFF]/38 bg-[#F5F2FF]/80 dark:bg-[#050716]/55 hover:border-[#4B2E83] dark:hover:border-[#087CF0]/55 hover:bg-white dark:hover:bg-[#0B1030]/65'
         }`}
       >
         <input
@@ -181,16 +136,12 @@ export function DocumentUploader({
           aria-label="Choose documents to stage for upload"
         />
 
-        <div className="mx-auto w-10 h-10 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 mb-3">
+        <div className="mx-auto w-11 h-11 rounded-xl bg-white dark:bg-[#4936D9]/20 border border-[#9671F6]/45 dark:border-[#923CFF]/40 flex items-center justify-center text-[#4B2E83] dark:text-[#E89BFF] shadow-[0_2px_10px_rgba(150,113,246,0.22)] dark:shadow-[0_0_16px_rgba(146,60,255,0.24)] mb-3">
           <FileUp className="w-5 h-5" aria-hidden="true" />
         </div>
 
-        <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
+        <p className="text-sm font-medium text-[#4B2E83] dark:text-[#F3F4FF]">
           Drag and drop documents here, or browse from your device
-        </p>
-        <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-          {SUPPORTED_FORMAT_SUMMARY.join(' · ')} — Up to{' '}
-          {APP_CONFIG.maxFileSizeMb} MB per file
         </p>
 
         <div className="mt-4 flex items-center justify-center gap-3">
@@ -201,18 +152,25 @@ export function DocumentUploader({
           >
             Choose files
           </Button>
-          {selectedCount > 0 && (
-            <Button
-              variant="primary"
-              size="sm"
-              icon={<Upload className="w-3.5 h-3.5" />}
-              disabled={activeCount > 0}
-              onClick={() => void uploadAllSelected()}
-            >
-              Upload &amp; process {selectedCount}{' '}
-              {selectedCount === 1 ? 'file' : 'files'}
-            </Button>
-          )}
+          <Button
+            variant="primary"
+            size="sm"
+            icon={
+              isReadyToProceed ? (
+                <ArrowRight className="w-3.5 h-3.5" />
+              ) : (
+                <Upload className="w-3.5 h-3.5" />
+              )
+            }
+            disabled={activeCount > 0}
+            onClick={handlePrimaryUploadAction}
+          >
+            {activeCount > 0
+              ? 'Uploading...'
+              : isReadyToProceed
+                ? 'Proceed'
+                : 'Upload'}
+          </Button>
         </div>
       </div>
 
@@ -267,7 +225,7 @@ export function DocumentUploader({
                         <div className="flex items-center gap-3">
                           <div className="flex-1 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
                             <div
-                              className="h-full bg-blue-600 transition-all duration-150"
+                              className="h-full echo-accent-bar transition-all duration-150"
                               style={{ width: `${item.progress}%` }}
                             />
                           </div>
@@ -322,18 +280,19 @@ export function DocumentUploader({
                       </Button>
                     )}
 
-                    {item.status === 'processed' && item.uploadedDocumentId && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        icon={<Eye className="w-3.5 h-3.5" />}
-                        onClick={() =>
-                          navigate(`/documents/${item.uploadedDocumentId}`)
-                        }
-                      >
-                        Preview
-                      </Button>
-                    )}
+                    {(item.status === 'processed' || item.status === 'uploaded') &&
+                      item.uploadedDocumentId && (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          icon={<ArrowRight className="w-3.5 h-3.5" />}
+                          onClick={() =>
+                            navigate(`/documents/${item.uploadedDocumentId}`)
+                          }
+                        >
+                          Proceed
+                        </Button>
+                      )}
 
                     {item.status === 'failed' && item.isDuplicateWarning && (
                       <Button

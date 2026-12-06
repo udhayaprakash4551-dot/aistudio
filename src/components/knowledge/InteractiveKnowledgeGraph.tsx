@@ -580,13 +580,13 @@ export function InteractiveKnowledgeGraph({
           : 'relative'
       }
     >
-      {/* Subtle Ambient Purple Lighting Behind the Graph */}
+      {/* Ambient Midnight Aurora Lighting Behind the Graph */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-8 left-1/3 -translate-x-1/2 w-[75%] max-w-[920px] h-[420px] rounded-full blur-3xl opacity-80 dark:opacity-25 -z-10"
+        className="pointer-events-none absolute -top-8 left-1/3 -translate-x-1/2 w-[75%] max-w-[920px] h-[420px] rounded-full blur-3xl opacity-75 -z-10"
         style={{
           background:
-            'radial-gradient(ellipse 75% 65% at 50% 45%, rgba(182, 158, 255, 0.25) 0%, rgba(214, 198, 255, 0.14) 50%, rgba(255, 255, 255, 0) 80%)',
+            'radial-gradient(ellipse 75% 65% at 50% 45%, rgba(73, 54, 217, 0.34) 0%, rgba(146, 60, 255, 0.22) 45%, rgba(8, 124, 240, 0.14) 70%, rgba(5, 7, 22, 0) 90%)',
         }}
       />
 
@@ -774,17 +774,13 @@ export function InteractiveKnowledgeGraph({
             )}
           </div>
 
-          {/* Soft Aurora Interactive Graph Canvas */}
+          {/* Interactive Graph Canvas (Light Lavender & Dark Midnight Aurora) */}
           <div
-            className={`relative rounded-2xl overflow-hidden border border-purple-200/75 dark:border-slate-800 shadow-[0_14px_38px_-14px_rgba(124,92,224,0.13),0_2px_10px_-2px_rgba(15,23,42,0.04)] select-none ${
+            className={`relative rounded-2xl overflow-hidden echo-kg-canvas select-none ${
               draggingCanvas || draggingNodeId
                 ? 'cursor-grabbing'
                 : 'cursor-grab'
             }`}
-            style={{
-              background:
-                'radial-gradient(ellipse 80% 60% at 22% 24%, rgba(206, 190, 255, 0.34) 0%, rgba(230, 220, 255, 0.16) 45%, rgba(255, 255, 255, 0) 78%), radial-gradient(ellipse 75% 60% at 82% 76%, rgba(196, 178, 255, 0.28) 0%, rgba(235, 228, 255, 0.14) 48%, rgba(255, 255, 255, 0) 80%), linear-gradient(180deg, #F8F5FF 0%, #FDFCFF 52%, #F6F2FF 100%)',
-            }}
             onWheel={(e) => {
               e.preventDefault();
               const delta = e.deltaY < 0 ? 0.12 : -0.12;
@@ -953,7 +949,7 @@ export function InteractiveKnowledgeGraph({
                   markerHeight="6"
                   orient="auto-start-reverse"
                 >
-                  <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#94A3B8" />
+                  <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#7D86B2" />
                 </marker>
                 <marker
                   id="kg-arrow-active"
@@ -964,7 +960,7 @@ export function InteractiveKnowledgeGraph({
                   markerHeight="6.5"
                   orient="auto-start-reverse"
                 >
-                  <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#7C3AED" />
+                  <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#087CF0" />
                 </marker>
                 <marker
                   id="kg-arrow-conflict"
@@ -975,7 +971,7 @@ export function InteractiveKnowledgeGraph({
                   markerHeight="6.5"
                   orient="auto-start-reverse"
                 >
-                  <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#DC2626" />
+                  <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#FF5E7E" />
                 </marker>
               </defs>
 
@@ -1047,12 +1043,12 @@ export function InteractiveKnowledgeGraph({
                   const isSupersedes = edge.type === 'SUPERSEDES';
 
                   const stroke = isConflict
-                    ? '#DC2626'
+                    ? '#FF5E7E'
                     : isSupersedes
-                      ? '#D97706'
+                      ? '#F5C477'
                       : isDirect
-                        ? '#7C3AED'
-                        : '#94A3B8';
+                        ? '#087CF0'
+                        : 'rgba(165, 172, 204, 0.48)';
 
                   const readableRelation = RELATION_LABELS[edge.type];
                   const showEdgeLabel =
@@ -1094,21 +1090,16 @@ export function InteractiveKnowledgeGraph({
                             width={readableRelation.length * 6.2 + 16}
                             height={16}
                             rx={8}
-                            fill="rgba(255, 255, 255, 0.9)"
-                            stroke={
-                              isDirect
-                                ? 'rgba(124, 58, 237, 0.4)'
-                                : 'rgba(203, 213, 225, 0.7)'
-                            }
+                            className="echo-kg-edge-pill"
                             strokeWidth="1"
                           />
                           <text
                             y={2.5}
                             textAnchor="middle"
-                            className={`text-[9.5px] font-medium ${
+                            className={`text-[9.5px] ${
                               isDirect
-                                ? 'fill-purple-700 font-semibold'
-                                : 'fill-slate-600'
+                                ? 'echo-kg-edge-text-active'
+                                : 'echo-kg-edge-text font-medium'
                             }`}
                           >
                             {readableRelation}
@@ -1229,27 +1220,20 @@ export function InteractiveKnowledgeGraph({
                             width={approxPillWidth}
                             height={20}
                             rx={10}
-                            fill={
+                            className={
                               isSelected || isHovered
-                                ? 'rgba(255, 255, 255, 0.97)'
-                                : 'rgba(255, 255, 255, 0.85)'
+                                ? 'echo-kg-node-pill-active'
+                                : 'echo-kg-node-pill'
                             }
-                            stroke={
-                              isSelected
-                                ? '#7C3AED'
-                                : isHovered
-                                  ? palette.fill
-                                  : 'rgba(214, 203, 245, 0.75)'
-                            }
-                            strokeWidth={isSelected || isHovered ? 1.4 : 1}
+                            strokeWidth={isSelected || isHovered ? 1.5 : 1}
                           />
                           <text
                             y={2.5}
                             textAnchor="middle"
-                            className={`text-[11px] ${
+                            className={`text-[11px] echo-kg-node-text ${
                               isSelected || isHovered
-                                ? 'fill-slate-950 font-semibold'
-                                : 'fill-slate-800 font-medium'
+                                ? 'font-semibold'
+                                : 'font-medium'
                             }`}
                           >
                             {displayName}

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   GitBranch,
-  History,
   Loader2,
   MessageSquareText,
   Network,
@@ -11,7 +10,6 @@ import { Button } from '@/src/components/common/Button';
 import { GraphQAPanel } from '@/src/components/knowledge/GraphQAPanel';
 import { InteractiveKnowledgeGraph } from '@/src/components/knowledge/InteractiveKnowledgeGraph';
 import { KnowledgeExplorer } from '@/src/components/knowledge/KnowledgeExplorer';
-import { KnowledgeLineageView } from '@/src/components/knowledge/KnowledgeLineageView';
 import { useAppContext } from '@/src/contexts/AppContext';
 import { useDocuments } from '@/src/hooks/useDocuments';
 import { useWorkspaces } from '@/src/hooks/useWorkspaces';
@@ -21,10 +19,9 @@ import type {
   GraphEntity,
   KnowledgeStats,
   KnowledgeUnit,
-  LineageEvent,
 } from '@/src/types';
 
-type KnowledgeTab = 'explorer' | 'graph' | 'lineage' | 'qa';
+type KnowledgeTab = 'explorer' | 'graph' | 'qa';
 
 const EMPTY_STATS: KnowledgeStats = {
   totalUnits: 0,
@@ -46,7 +43,6 @@ export function KnowledgePage() {
   const [units, setUnits] = useState<KnowledgeUnit[]>([]);
   const [entities, setEntities] = useState<GraphEntity[]>([]);
   const [edges, setEdges] = useState<GraphEdge[]>([]);
-  const [lineageEvents, setLineageEvents] = useState<LineageEvent[]>([]);
   const [stats, setStats] = useState<KnowledgeStats>(EMPTY_STATS);
   const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
   const [focusedEntityId, setFocusedEntityId] = useState<string | null>(null);
@@ -57,16 +53,14 @@ export function KnowledgePage() {
   const loadKnowledgeData = useCallback(async () => {
     setLoadError(null);
     try {
-      const [unitsRes, graphRes, lineageRes] = await Promise.all([
+      const [unitsRes, graphRes] = await Promise.all([
         knowledgeService.listUnits(),
         knowledgeService.getGraph(),
-        knowledgeService.getLineage({ limit: 120 }),
       ]);
       setUnits(unitsRes.units);
       setStats(unitsRes.stats);
       setEntities(graphRes.entities);
       setEdges(graphRes.edges);
-      setLineageEvents(lineageRes.events);
     } catch (err) {
       setLoadError(
         err instanceof Error
@@ -143,7 +137,7 @@ export function KnowledgePage() {
       </div>
 
       {/* Compact Metric Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
         <div className="rounded-xl echo-glass-card px-4 py-3.5 transition-all duration-200 hover:-translate-y-0.5">
           <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
             Knowledge Units
@@ -185,18 +179,6 @@ export function KnowledgePage() {
             entities · {stats.edgeCount} relationships
           </p>
         </div>
-
-        <div className="rounded-xl echo-glass-card px-4 py-3.5 transition-all duration-200 hover:-translate-y-0.5">
-          <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
-            Lineage Events
-          </p>
-          <p className="mt-1 text-xl font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">
-            {stats.lineageEventCount}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-            version &amp; provenance log
-          </p>
-        </div>
       </div>
 
       {/* Mode Tabs */}
@@ -216,11 +198,6 @@ export function KnowledgePage() {
               id: 'graph',
               label: 'Knowledge Graph',
               icon: <Network className="w-3.5 h-3.5" />,
-            },
-            {
-              id: 'lineage',
-              label: 'Version & Lineage',
-              icon: <History className="w-3.5 h-3.5" />,
             },
             {
               id: 'qa',
@@ -279,12 +256,6 @@ export function KnowledgePage() {
           focusedEntityId={focusedEntityId}
           onSelectEntity={setFocusedEntityId}
           onSelectKnowledgeUnit={handleInspectUnitFromSubView}
-        />
-      ) : activeTab === 'lineage' ? (
-        <KnowledgeLineageView
-          events={lineageEvents}
-          units={units}
-          onInspectUnit={handleInspectUnitFromSubView}
         />
       ) : (
         <GraphQAPanel

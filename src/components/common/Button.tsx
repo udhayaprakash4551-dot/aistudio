@@ -13,18 +13,16 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary:
-    'bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 border border-transparent',
-  secondary:
-    'bg-white text-slate-800 hover:bg-slate-50 border border-slate-300 dark:bg-slate-900 dark:text-slate-100 dark:border-slate-700 dark:hover:bg-slate-800',
+  primary: 'echo-btn-primary',
+  secondary: 'echo-btn-secondary',
   ghost:
-    'bg-transparent text-slate-700 hover:bg-slate-100 border border-transparent dark:text-slate-300 dark:hover:bg-slate-800',
+    'bg-transparent text-[#A5ACCC] hover:text-[#F3F4FF] hover:bg-[#4936D9]/20 border border-transparent hover:border-[#923CFF]/30',
   danger:
-    'bg-red-600 text-white hover:bg-red-700 border border-transparent dark:bg-red-600 dark:hover:bg-red-500',
+    'bg-gradient-to-r from-rose-600 to-red-600 text-[#F3F4FF] hover:brightness-110 border border-rose-400/30 shadow-[0_4px_18px_-4px_rgba(244,63,94,0.45)]',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'h-9 px-3 text-xs gap-1.5',
+  sm: 'h-9 px-3.5 text-xs gap-1.5',
   md: 'h-10 px-4 text-sm gap-2',
 };
 
@@ -43,7 +41,7 @@ export function Button({
     <button
       type={type}
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center font-medium rounded-lg transition-all duration-200 ease-in-out hover:shadow-xs active:scale-[0.98] whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      className={`inline-flex items-center justify-center font-medium rounded-xl transition-all duration-200 ease-in-out active:scale-[0.98] whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
       {...props}
     >
       {loading ? (

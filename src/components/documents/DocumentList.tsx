@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Eye,
@@ -14,7 +14,6 @@ import { StatusIndicator } from '@/src/components/common/StatusIndicator';
 import { FILE_CATEGORY_LABELS } from '@/src/constants/fileTypes';
 import { useAppContext } from '@/src/contexts/AppContext';
 import { useDocuments } from '@/src/hooks/useDocuments';
-import { useWorkspaces } from '@/src/hooks/useWorkspaces';
 import type {
   Document,
   DocumentStatus,
@@ -37,11 +36,7 @@ export function DocumentList({
 }: DocumentListProps) {
   const navigate = useNavigate();
   const { user } = useAppContext();
-  const { workspaces } = useWorkspaces();
   const [search, setSearch] = useState('');
-  const [workspaceFilter, setWorkspaceFilter] = useState<string>(
-    fixedWorkspaceId ?? 'all'
-  );
   const [categoryFilter, setCategoryFilter] = useState<
     SupportedFileCategory | 'all'
   >('all');
@@ -56,15 +51,10 @@ export function DocumentList({
   const { filteredDocuments, deleteDocument, reprocessDocument } = useDocuments(
     {
       search,
-      workspaceId: fixedWorkspaceId ?? workspaceFilter,
+      workspaceId: fixedWorkspaceId ?? 'all',
       category: categoryFilter,
       status: statusFilter,
     }
-  );
-
-  const workspaceMap = useMemo(
-    () => new Map(workspaces.map((ws) => [ws.id, ws.name])),
-    [workspaces]
   );
 
   const handleConfirmDelete = async () => {
@@ -115,23 +105,6 @@ export function DocumentList({
               className="w-full h-9 pl-8 pr-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400"
             />
           </div>
-
-          {!fixedWorkspaceId && (
-            <select
-              aria-label="Filter by workspace"
-              value={workspaceFilter}
-              onChange={(event) => setWorkspaceFilter(event.target.value)}
-              className="h-9 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-700 dark:text-slate-200"
-            >
-              <option value="all">All workspaces</option>
-              <option value="unassigned">Unassigned</option>
-              {workspaces.map((ws) => (
-                <option key={ws.id} value={ws.id}>
-                  {ws.name}
-                </option>
-              ))}
-            </select>
-          )}
 
           <select
             aria-label="Filter by file category"
@@ -189,9 +162,6 @@ export function DocumentList({
               <tr className="border-b border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-500 dark:text-slate-400">
                 <th className="px-5 py-3">Document</th>
                 <th className="px-4 py-3 whitespace-nowrap">Format</th>
-                {!fixedWorkspaceId && (
-                  <th className="px-4 py-3 whitespace-nowrap">Workspace</th>
-                )}
                 <th className="px-4 py-3 whitespace-nowrap">Status</th>
                 <th className="px-4 py-3 text-right whitespace-nowrap">Words</th>
                 <th className="px-4 py-3 text-right whitespace-nowrap">Size</th>
@@ -258,15 +228,6 @@ export function DocumentList({
                       </>
                     )}
                   </td>
-                  {!fixedWorkspaceId && (
-                    <td
-                      className={`px-4 ${rowPadding} text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap`}
-                    >
-                      {doc.workspaceId
-                        ? (workspaceMap.get(doc.workspaceId) ?? 'Unassigned')
-                        : 'Unassigned'}
-                    </td>
-                  )}
                   <td className={`px-4 ${rowPadding} whitespace-nowrap`}>
                     <StatusIndicator status={doc.status} />
                   </td>

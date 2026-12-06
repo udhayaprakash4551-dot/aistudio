@@ -322,8 +322,8 @@ export const knowledgeEvolutionService = {
         incomingVectors = await embeddingService.embedDocumentChunks(
           extracted.knowledgeUnits.map((ku) => `${ku.title}\n${ku.content}`)
         );
-      } catch (embedErr) {
-        console.warn('[Knowly KnowledgeEvolution] KU embedding skipped:', embedErr);
+      } catch {
+        incomingVectors = [];
       }
     }
 

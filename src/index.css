@@ -14,6 +14,14 @@
     -ms-overflow-style: none;
   }
 
+  html:not(.dark) {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
   * {
     scrollbar-width: none;
     -ms-overflow-style: none;
@@ -25,23 +33,21 @@
     height: 0;
   }
 
-  html {
+  html,
+  body {
+    margin: 0;
     font-family: var(--font-sans);
+    background: var(--gradient-aurora-bg);
     background-color: var(--color-canvas);
     color: var(--color-ink-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  body {
-    margin: 0;
-    background-color: var(--color-canvas);
-    color: var(--color-ink-primary);
-  }
-
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
     text-wrap: balance;
+    color: var(--color-ink-heading);
   }
 
   .font-brand {
@@ -60,7 +66,7 @@
   }
 
   button {
-    transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+    transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter;
     transition-duration: 220ms;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
@@ -70,7 +76,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid #9671F6;
     outline-offset: 2px;
   }
 }
@@ -86,42 +92,498 @@
   }
 }
 
+@keyframes echoAuroraDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(12px, -10px, 0) scale(1.04);
+  }
+}
+
 .echo-page-transition {
-  animation: echoPageFadeSlideIn 240ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: echoPageFadeSlideIn 250ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
-.echo-soft-aurora-bg {
-  background-color: #fbfaff;
-  background-image:
-    radial-gradient(ellipse 80% 55% at 16% 12%, rgba(196, 178, 255, 0.26) 0%, rgba(216, 202, 255, 0.11) 48%, rgba(255, 255, 255, 0) 78%),
-    radial-gradient(ellipse 75% 50% at 84% 18%, rgba(209, 191, 255, 0.22) 0%, rgba(226, 214, 255, 0.09) 50%, rgba(255, 255, 255, 0) 80%),
-    radial-gradient(ellipse 70% 60% at 50% 62%, rgba(221, 210, 254, 0.16) 0%, rgba(255, 255, 255, 0) 75%),
-    linear-gradient(180deg, #f9f6ff 0%, #fcfbff 46%, #ffffff 100%);
-  background-attachment: fixed;
+.echo-aurora-ambient {
+  animation: echoAuroraDrift 14s ease-in-out infinite;
 }
 
-.dark .echo-soft-aurora-bg {
-  background-color: var(--color-canvas);
-  background-image:
-    radial-gradient(ellipse 75% 50% at 20% 15%, rgba(155, 122, 255, 0.10) 0%, transparent 72%),
-    radial-gradient(ellipse 70% 45% at 80% 20%, rgba(139, 92, 246, 0.07) 0%, transparent 72%);
+.echo-accent-bar {
+  background: var(--gradient-aurora-primary);
 }
 
-.echo-glass-card {
-  background-color: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(214, 203, 245, 0.65);
+.echo-accent-bar-vertical {
+  background: linear-gradient(180deg, #4B2E83 0%, #9671F6 100%);
+}
+
+html.dark .echo-accent-bar-vertical {
+  background: linear-gradient(180deg, #4936D9 0%, #923CFF 50%, #087CF0 100%);
+}
+
+/* ============================================================================
+   BUTTONS: Light Mode Lavender (#4B2E83 -> #9671F6) & Dark Mode Midnight Aurora
+   ============================================================================ */
+.echo-btn-primary {
+  background: linear-gradient(120deg, #4B2E83 0%, #6F47C0 48%, #9671F6 100%);
+  color: #FFFFFF;
+  border: 1px solid rgba(150, 113, 246, 0.45);
   box-shadow:
-    0 10px 30px -12px rgba(124, 92, 224, 0.09),
-    0 2px 8px -2px rgba(15, 23, 42, 0.03),
+    0 6px 20px -4px rgba(75, 46, 131, 0.36),
+    0 2px 8px -2px rgba(150, 113, 246, 0.28),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.30);
+}
+
+.echo-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow:
+    0 8px 24px -4px rgba(75, 46, 131, 0.48),
+    0 4px 12px -2px rgba(150, 113, 246, 0.38),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.40);
+}
+
+html.dark .echo-btn-primary {
+  background: linear-gradient(120deg, #4936D9 0%, #923CFF 52%, #087CF0 100%);
+  color: #F3F4FF;
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  box-shadow:
+    0 6px 22px -4px rgba(146, 60, 255, 0.48),
+    0 2px 8px -2px rgba(8, 124, 240, 0.35),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.28);
+}
+
+html.dark .echo-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.1);
+  box-shadow:
+    0 8px 28px -4px rgba(146, 60, 255, 0.65),
+    0 4px 12px -2px rgba(8, 124, 240, 0.45),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.38);
+}
+
+.echo-btn-secondary {
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #4B2E83;
+  border: 1px solid rgba(150, 113, 246, 0.42);
+  box-shadow:
+    0 4px 14px -4px rgba(75, 46, 131, 0.12),
     inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
 }
 
-.dark .echo-glass-card {
-  background-color: rgba(15, 23, 42, 0.92);
-  border-color: rgba(30, 41, 59, 0.9);
-  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.45);
+.echo-btn-secondary:hover:not(:disabled) {
+  background: #F5F2FF;
+  border-color: #4B2E83;
+  color: #4B2E83;
+  box-shadow:
+    0 6px 18px -4px rgba(150, 113, 246, 0.25),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
+}
+
+html.dark .echo-btn-secondary {
+  background: rgba(11, 16, 48, 0.72);
+  color: #F3F4FF;
+  border: 1px solid rgba(146, 60, 255, 0.30);
+  box-shadow:
+    0 4px 16px -4px rgba(5, 7, 22, 0.65),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+}
+
+html.dark .echo-btn-secondary:hover:not(:disabled) {
+  background: rgba(22, 30, 78, 0.85);
+  border-color: rgba(8, 124, 240, 0.52);
+  color: #F3F4FF;
+  box-shadow:
+    0 6px 20px -4px rgba(73, 54, 217, 0.35),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.20);
+}
+
+input[type="range"] {
+  accent-color: #4B2E83;
+  background: var(--gradient-aurora-primary);
+  border-radius: 9999px;
+}
+
+html.dark input[type="range"] {
+  accent-color: #923CFF;
+}
+
+/* ============================================================================
+   GLOBAL BACKGROUND CANVAS & GLASS CARDS:
+   Light Mode = Lavender (#F5F2FF, #9671F6, #4B2E83)
+   Dark Mode  = Midnight Aurora (#050716, #0B1030, #4936D9, #923CFF, #087CF0)
+   ============================================================================ */
+.echo-soft-aurora-bg {
+  background-color: #F5F2FF;
+  background-image:
+    radial-gradient(ellipse 75% 50% at 14% 10%, rgba(150, 113, 246, 0.22) 0%, rgba(75, 46, 131, 0.08) 46%, rgba(245, 242, 255, 0) 78%),
+    radial-gradient(ellipse 70% 48% at 86% 14%, rgba(150, 113, 246, 0.26) 0%, rgba(75, 46, 131, 0.10) 50%, rgba(245, 242, 255, 0) 80%),
+    radial-gradient(ellipse 68% 55% at 50% 82%, rgba(150, 113, 246, 0.16) 0%, rgba(245, 242, 255, 0) 75%),
+    linear-gradient(135deg, #F5F2FF 0%, #EDE6FF 48%, #FAF8FF 100%);
+  background-attachment: fixed;
+}
+
+html.dark .echo-soft-aurora-bg {
+  background-color: #050716;
+  background-image:
+    radial-gradient(ellipse 75% 50% at 14% 10%, rgba(73, 54, 217, 0.26) 0%, rgba(146, 60, 255, 0.10) 46%, rgba(5, 7, 22, 0) 78%),
+    radial-gradient(ellipse 70% 48% at 86% 14%, rgba(8, 124, 240, 0.22) 0%, rgba(0, 201, 154, 0.08) 50%, rgba(5, 7, 22, 0) 80%),
+    radial-gradient(ellipse 68% 55% at 50% 82%, rgba(146, 60, 255, 0.14) 0%, rgba(5, 7, 22, 0) 75%),
+    linear-gradient(135deg, #050716 0%, #0B1030 52%, #101044 100%);
+}
+
+/* Light Mode Lavender Frosted Glass Card */
+.echo-glass-card {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.92) 0%, rgba(245, 242, 255, 0.86) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(150, 113, 246, 0.34);
+  box-shadow:
+    0 14px 36px -12px rgba(75, 46, 131, 0.13),
+    0 2px 10px -2px rgba(150, 113, 246, 0.10),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.92);
+  transition: border-color 240ms ease, box-shadow 240ms ease, transform 240ms ease;
+}
+
+.echo-glass-card:hover {
+  border-color: rgba(75, 46, 131, 0.45);
+  box-shadow:
+    0 18px 40px -12px rgba(75, 46, 131, 0.18),
+    0 4px 14px -2px rgba(150, 113, 246, 0.18),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.96);
+}
+
+/* Dark Mode Midnight Aurora Glass Card */
+html.dark .echo-glass-card {
+  background: linear-gradient(145deg, rgba(14, 21, 58, 0.78) 0%, rgba(11, 16, 48, 0.68) 100%);
+  border: 1px solid rgba(146, 60, 255, 0.24);
+  box-shadow:
+    0 18px 42px -14px rgba(3, 4, 15, 0.78),
+    0 0 24px -8px rgba(73, 54, 217, 0.22),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
+}
+
+html.dark .echo-glass-card:hover {
+  border-color: rgba(146, 60, 255, 0.38);
+  box-shadow:
+    0 20px 46px -12px rgba(3, 4, 15, 0.85),
+    0 0 28px -6px rgba(146, 60, 255, 0.28),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.20);
+}
+
+/* Knowledge Graph Dual-Theme Canvas & SVG Label Pills */
+.echo-kg-canvas {
+  background:
+    radial-gradient(ellipse 80% 60% at 22% 24%, rgba(150, 113, 246, 0.28) 0%, rgba(245, 242, 255, 0.16) 45%, rgba(255, 255, 255, 0) 78%),
+    radial-gradient(ellipse 75% 60% at 82% 76%, rgba(75, 46, 131, 0.18) 0%, rgba(150, 113, 246, 0.14) 48%, rgba(255, 255, 255, 0) 80%),
+    linear-gradient(180deg, #F5F2FF 0%, #FAF8FF 52%, #EDE6FF 100%);
+  border: 1px solid rgba(150, 113, 246, 0.38);
+  box-shadow:
+    0 14px 38px -14px rgba(75, 46, 131, 0.16),
+    0 2px 10px -2px rgba(150, 113, 246, 0.10);
+}
+
+html.dark .echo-kg-canvas {
+  background:
+    radial-gradient(ellipse 80% 60% at 22% 24%, rgba(73, 54, 217, 0.32) 0%, rgba(146, 60, 255, 0.16) 45%, rgba(5, 7, 22, 0) 78%),
+    radial-gradient(ellipse 75% 60% at 82% 76%, rgba(8, 124, 240, 0.24) 0%, rgba(0, 201, 154, 0.12) 48%, rgba(5, 7, 22, 0) 80%),
+    linear-gradient(135deg, #050716 0%, #0B1030 52%, #101044 100%);
+  border: 1px solid rgba(146, 60, 255, 0.30);
+  box-shadow:
+    0 22px 54px -16px rgba(3, 5, 18, 0.88),
+    0 0 28px -6px rgba(73, 54, 217, 0.34);
+}
+
+.echo-kg-edge-pill {
+  fill: rgba(255, 255, 255, 0.94);
+  stroke: rgba(150, 113, 246, 0.48);
+}
+
+html.dark .echo-kg-edge-pill {
+  fill: rgba(11, 16, 48, 0.92);
+  stroke: rgba(146, 60, 255, 0.38);
+}
+
+.echo-kg-edge-text {
+  fill: #4B2E83;
+}
+
+html.dark .echo-kg-edge-text {
+  fill: #A5ACCC;
+}
+
+.echo-kg-edge-text-active {
+  fill: #4B2E83;
+  font-weight: 600;
+}
+
+html.dark .echo-kg-edge-text-active {
+  fill: #7AD2FF;
+  font-weight: 600;
+}
+
+.echo-kg-node-pill {
+  fill: rgba(255, 255, 255, 0.94);
+  stroke: rgba(150, 113, 246, 0.55);
+}
+
+html.dark .echo-kg-node-pill {
+  fill: rgba(11, 16, 48, 0.90);
+  stroke: rgba(146, 60, 255, 0.40);
+}
+
+.echo-kg-node-pill-active {
+  fill: #F5F2FF;
+  stroke: #4B2E83;
+}
+
+html.dark .echo-kg-node-pill-active {
+  fill: rgba(16, 16, 68, 0.96);
+  stroke: #087CF0;
+}
+
+.echo-kg-node-text {
+  fill: #4B2E83;
+}
+
+html.dark .echo-kg-node-text {
+  fill: #F3F4FF;
+}
+
+/* ============================================================================
+   LIGHT MODE HARMONIZATION: Lavender Palette (#4B2E83 · #9671F6 · #F5F2FF)
+   ============================================================================ */
+html:not(.dark) main .bg-white,
+html:not(.dark) main .bg-white\/80,
+html:not(.dark) main .bg-white\/85,
+html:not(.dark) main .bg-white\/90,
+html:not(.dark) main .bg-white\/95,
+html:not(.dark) div[role="dialog"] .bg-white {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.95) 0%, rgba(245, 242, 255, 0.90) 100%) !important;
+  color: #2B1752;
+}
+
+html:not(.dark) main .bg-slate-50,
+html:not(.dark) main .bg-slate-50\/70,
+html:not(.dark) main .bg-slate-50\/80,
+html:not(.dark) main .bg-slate-100,
+html:not(.dark) main .bg-purple-50\/40,
+html:not(.dark) main .bg-purple-50\/50,
+html:not(.dark) div[role="dialog"] .bg-slate-50,
+html:not(.dark) div[role="dialog"] .bg-slate-100 {
+  background-color: #F5F2FF !important;
+}
+
+html:not(.dark) main .bg-blue-50,
+html:not(.dark) main .bg-blue-50\/60,
+html:not(.dark) main .bg-blue-50\/70 {
+  background: linear-gradient(120deg, rgba(75, 46, 131, 0.10), rgba(150, 113, 246, 0.18)) !important;
+  border-color: rgba(150, 113, 246, 0.45) !important;
+}
+
+html:not(.dark) main .border-slate-100,
+html:not(.dark) main .border-slate-200,
+html:not(.dark) main .border-slate-200\/80,
+html:not(.dark) main .border-slate-300,
+html:not(.dark) main .border-purple-100\/80,
+html:not(.dark) main .border-purple-200\/60,
+html:not(.dark) main .border-purple-200\/70,
+html:not(.dark) main .border-purple-200\/75,
+html:not(.dark) main .border-purple-200\/80,
+html:not(.dark) main .border-purple-200\/90,
+html:not(.dark) div[role="dialog"] .border-slate-200,
+html:not(.dark) div[role="dialog"] .border-slate-300 {
+  border-color: rgba(150, 113, 246, 0.32) !important;
+}
+
+html:not(.dark) main .divide-slate-100 > :not(:last-child),
+html:not(.dark) main .divide-slate-200 > :not(:last-child),
+html:not(.dark) main .divide-purple-100\/60 > :not(:last-child) {
+  border-color: rgba(150, 113, 246, 0.22) !important;
+}
+
+html:not(.dark) main .text-\[\#111111\],
+html:not(.dark) main .text-slate-950,
+html:not(.dark) main .text-slate-900,
+html:not(.dark) main .text-slate-800,
+html:not(.dark) div[role="dialog"] .text-slate-900,
+html:not(.dark) div[role="dialog"] .text-slate-800 {
+  color: #4B2E83 !important;
+}
+
+html:not(.dark) main .text-slate-700,
+html:not(.dark) main .text-slate-600,
+html:not(.dark) div[role="dialog"] .text-slate-700,
+html:not(.dark) div[role="dialog"] .text-slate-600 {
+  color: #54388E !important;
+}
+
+html:not(.dark) main .text-slate-500,
+html:not(.dark) main .text-slate-400,
+html:not(.dark) div[role="dialog"] .text-slate-500,
+html:not(.dark) div[role="dialog"] .text-slate-400 {
+  color: #765CA8 !important;
+}
+
+html:not(.dark) main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html:not(.dark) main select,
+html:not(.dark) main textarea,
+html:not(.dark) div[role="dialog"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html:not(.dark) div[role="dialog"] select,
+html:not(.dark) div[role="dialog"] textarea,
+html:not(.dark) header input {
+  background-color: #FFFFFF !important;
+  color: #4B2E83 !important;
+  border-color: rgba(150, 113, 246, 0.42) !important;
+  box-shadow: 0 1px 3px rgba(75, 46, 131, 0.06);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+html:not(.dark) main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+html:not(.dark) main select:focus,
+html:not(.dark) main textarea:focus,
+html:not(.dark) div[role="dialog"] input:focus,
+html:not(.dark) div[role="dialog"] select:focus,
+html:not(.dark) div[role="dialog"] textarea:focus,
+html:not(.dark) header input:focus {
+  border-color: #4B2E83 !important;
+  box-shadow: 0 0 0 3px rgba(150, 113, 246, 0.25) !important;
+  outline: none !important;
+}
+
+html:not(.dark) main select option,
+html:not(.dark) div[role="dialog"] select option {
+  background-color: #F5F2FF;
+  color: #4B2E83;
+}
+
+html:not(.dark) input::placeholder,
+html:not(.dark) textarea::placeholder {
+  color: #8C73BE !important;
+  opacity: 1;
+}
+
+html:not(.dark) main tr.hover\:bg-purple-50\/35:hover,
+html:not(.dark) main tr.hover\:bg-slate-50\/80:hover,
+html:not(.dark) main .hover\:bg-slate-50:hover,
+html:not(.dark) main .hover\:bg-slate-100:hover {
+  background-color: rgba(150, 113, 246, 0.12) !important;
+}
+
+/* ============================================================================
+   DARK MODE HARMONIZATION: Midnight Aurora Luxury
+   ============================================================================ */
+html.dark main .bg-white,
+html.dark main .bg-white\/80,
+html.dark main .bg-white\/85,
+html.dark main .bg-white\/90,
+html.dark main .bg-white\/95,
+html.dark div[role="dialog"] .bg-white {
+  background: linear-gradient(145deg, rgba(14, 21, 58, 0.82) 0%, rgba(11, 16, 48, 0.74) 100%) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  color: #F3F4FF;
+}
+
+html.dark main .bg-slate-50,
+html.dark main .bg-slate-50\/70,
+html.dark main .bg-slate-50\/80,
+html.dark main .bg-slate-100,
+html.dark main .bg-purple-50\/40,
+html.dark main .bg-purple-50\/50,
+html.dark div[role="dialog"] .bg-slate-50,
+html.dark div[role="dialog"] .bg-slate-100 {
+  background-color: rgba(16, 23, 66, 0.65) !important;
+}
+
+html.dark main .bg-blue-50,
+html.dark main .bg-blue-50\/60,
+html.dark main .bg-blue-50\/70 {
+  background: linear-gradient(120deg, rgba(73, 54, 217, 0.28), rgba(8, 124, 240, 0.22)) !important;
+  border-color: rgba(8, 124, 240, 0.42) !important;
+}
+
+html.dark main .border-slate-100,
+html.dark main .border-slate-200,
+html.dark main .border-slate-200\/80,
+html.dark main .border-slate-300,
+html.dark main .border-purple-100\/80,
+html.dark main .border-purple-200\/60,
+html.dark main .border-purple-200\/70,
+html.dark main .border-purple-200\/75,
+html.dark main .border-purple-200\/80,
+html.dark main .border-purple-200\/90,
+html.dark div[role="dialog"] .border-slate-200,
+html.dark div[role="dialog"] .border-slate-300 {
+  border-color: rgba(146, 60, 255, 0.22) !important;
+}
+
+html.dark main .divide-slate-100 > :not(:last-child),
+html.dark main .divide-slate-200 > :not(:last-child),
+html.dark main .divide-purple-100\/60 > :not(:last-child) {
+  border-color: rgba(146, 60, 255, 0.16) !important;
+}
+
+html.dark .text-\[\#111111\],
+html.dark .text-slate-950,
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #F3F4FF !important;
+}
+
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+  color: #D2D7F0 !important;
+}
+
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: #A5ACCC !important;
+}
+
+html.dark main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.dark main select,
+html.dark main textarea,
+html.dark div[role="dialog"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.dark div[role="dialog"] select,
+html.dark div[role="dialog"] textarea,
+html.dark header input {
+  background-color: rgba(7, 11, 34, 0.82) !important;
+  color: #F3F4FF !important;
+  border-color: rgba(146, 60, 255, 0.30) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+html.dark main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+html.dark main select:focus,
+html.dark main textarea:focus,
+html.dark div[role="dialog"] input:focus,
+html.dark div[role="dialog"] select:focus,
+html.dark div[role="dialog"] textarea:focus,
+html.dark header input:focus {
+  border-color: #087CF0 !important;
+  box-shadow: 0 0 0 3px rgba(8, 124, 240, 0.22), inset 0 1px 2px rgba(0, 0, 0, 0.45) !important;
+  outline: none !important;
+}
+
+html.dark main select option,
+html.dark div[role="dialog"] select option {
+  background-color: #0B1030;
+  color: #F3F4FF;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #8891B8 !important;
+  opacity: 1;
+}
+
+html.dark main tr.hover\:bg-purple-50\/35:hover,
+html.dark main tr.hover\:bg-slate-50\/80:hover,
+html.dark main .hover\:bg-slate-50:hover,
+html.dark main .hover\:bg-slate-100:hover {
+  background-color: rgba(73, 54, 217, 0.16) !important;
 }
 
 @keyframes echoFloatPrimary {

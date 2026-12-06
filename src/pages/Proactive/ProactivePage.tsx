@@ -5,12 +5,10 @@ import {
   History,
   RefreshCw,
   Repeat2,
-  ShieldAlert,
 } from 'lucide-react';
 import { Button } from '@/src/components/common/Button';
 import { DecisionBriefsView } from '@/src/components/proactive/DecisionBriefsView';
 import { KnowledgeEchoesView } from '@/src/components/proactive/KnowledgeEchoesView';
-import { PremiseMonitorView } from '@/src/components/proactive/PremiseMonitorView';
 import { RepeatedIdeasView } from '@/src/components/proactive/RepeatedIdeasView';
 import { useDocuments } from '@/src/hooks/useDocuments';
 import { proactiveService } from '@/src/services/proactive/proactiveService';
@@ -18,17 +16,14 @@ import type {
   DecisionBrief,
   DejaVuMatch,
   ForgottenEchoItem,
-  PremiseAlert,
-  PremiseRecord,
   ProactiveOverviewStats,
 } from '@/src/types/proactive';
 
-type ProactiveTab = 'echoes' | 'repeated' | 'premises' | 'briefs';
+type ProactiveTab = 'echoes' | 'repeated' | 'briefs';
 
 const VALID_TABS: ReadonlySet<ProactiveTab> = new Set([
   'echoes',
   'repeated',
-  'premises',
   'briefs',
 ]);
 
@@ -57,8 +52,6 @@ export function ProactivePage() {
   const [stats, setStats] = useState<ProactiveOverviewStats>(EMPTY_STATS);
   const [echoes, setEchoes] = useState<ForgottenEchoItem[]>([]);
   const [dejaVu, setDejaVu] = useState<DejaVuMatch[]>([]);
-  const [premises, setPremises] = useState<PremiseRecord[]>([]);
-  const [alerts, setAlerts] = useState<PremiseAlert[]>([]);
   const [briefs, setBriefs] = useState<DecisionBrief[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -76,8 +69,6 @@ export function ProactivePage() {
       setStats(res.stats);
       setEchoes(res.echoes);
       setDejaVu(res.dejaVu);
-      setPremises(res.premises);
-      setAlerts(res.alerts);
       setBriefs(res.briefs);
     } catch (err) {
       setLoadError(
@@ -117,12 +108,6 @@ export function ProactivePage() {
       icon: Repeat2,
     },
     {
-      id: 'premises',
-      label: 'Premise Monitor',
-      count: stats.premiseCount + stats.openAlertCount,
-      icon: ShieldAlert,
-    },
-    {
       id: 'briefs',
       label: 'Decision Briefs',
       count: stats.briefCount,
@@ -149,7 +134,7 @@ export function ProactivePage() {
       </div>
 
       {/* Compact Real Metrics Bar */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 py-3">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Knowledge Echoes
@@ -171,18 +156,6 @@ export function ProactivePage() {
           </p>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
             {stats.openDejaVuCount} awaiting review
-          </p>
-        </div>
-
-        <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 py-3">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Premise Monitor
-          </p>
-          <p className="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
-            {stats.premiseCount}
-          </p>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-            {stats.brokenPremises} broken · {stats.openAlertCount} open alerts
           </p>
         </div>
 
@@ -215,7 +188,7 @@ export function ProactivePage() {
         </div>
       )}
 
-      {/* Segmented 4-Section Navigation Bar */}
+      {/* Segmented Navigation Bar */}
       <div
         role="tablist"
         aria-label="Decision intelligence sections"
@@ -274,17 +247,6 @@ export function ProactivePage() {
               prev.map((m) => (m.id === updated.id ? updated : m))
             );
             setStats(nextStats);
-          }}
-        />
-      ) : activeTab === 'premises' ? (
-        <PremiseMonitorView
-          premises={premises}
-          alerts={alerts}
-          processedDocuments={processedDocuments}
-          onDataUpdated={({ premises: nextP, alerts: nextA, stats: nextS }) => {
-            if (nextP) setPremises(nextP);
-            if (nextA) setAlerts(nextA);
-            setStats(nextS);
           }}
         />
       ) : (
